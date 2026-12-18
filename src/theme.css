@@ -1,0 +1,65 @@
+/* Unistaller design tokens — see docs/superpowers/specs/2026-12-18-unistaller-v1-design.md */
+:root {
+  --bg: #0b0c10; --chrome: #0e0f13; --surface: #15161c; --surface-2: #1b1d25; --line: #262833;
+  --text: #ecedf2; --muted: #9a9cab; --faint: #6b6d7c;
+  --accent: #8b5cf6; --accent-hover: #9d74f8; --accent-soft: rgba(139, 92, 246, .14); --accent-ink: #fff;
+  --danger: #f0575c; --danger-soft: rgba(240, 87, 92, .14); --ok: #46c487; --warn: #e6b450;
+  --r-control: 8px; --r-panel: 12px;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body, #root { height: 100%; }
+body {
+  background: var(--chrome); color: var(--text);
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; user-select: none; overflow: hidden;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+input { font: inherit; color: inherit; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 12px; }
+
+/* Shell */
+.shell { display: flex; height: 100%; }
+.side { width: 224px; flex: none; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 20px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), #3b2470); box-shadow: 0 0 18px var(--accent-soft); }
+.nav { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: var(--r-control); color: var(--muted); background: none; border: 0; text-align: left; position: relative; transition: background .15s, color .15s; }
+.nav:hover { background: var(--surface); color: var(--text); }
+.nav.on { background: var(--surface); color: var(--text); }
+.nav.on::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: var(--accent); }
+.nav .badge { margin-left: auto; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--surface-2); color: var(--muted); }
+.side-foot { margin-top: auto; padding: 12px; border-radius: 10px; background: var(--surface); font-size: 12px; color: var(--muted); }
+.canvas { flex: 1; min-width: 0; background: var(--bg); border-top-left-radius: var(--r-panel); border-left: 1px solid var(--line); border-top: 1px solid var(--line); margin-top: 10px; display: flex; overflow: hidden; }
+.page { flex: 1; min-width: 0; padding: 26px 28px; display: flex; flex-direction: column; gap: 18px; overflow: auto; }
+
+/* Building blocks */
+.head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+h1 { font: 600 24px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.02em; }
+.sub { color: var(--muted); margin-top: 2px; }
+.stats { margin-left: auto; display: flex; gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-width: 110px; }
+.stat b { display: block; font-size: 18px; font-weight: 600; }
+.stat span { font-size: 12px; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); }
+.bar { height: 6px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .4s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; border-radius: var(--r-control); font-weight: 600; font-size: 13px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); transition: filter .15s, background .15s; }
+.btn:hover { filter: brightness(1.15); }
+.btn:disabled { opacity: .45; cursor: default; filter: none; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.danger { background: var(--danger); color: #fff; border-color: transparent; }
+.btn.ghost { background: none; }
+.chip { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; background: none; }
+.chip.on { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--surface-2); color: var(--muted); }
+.lbl { font-size: 12px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; }
+.banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 13px; }
+.empty { display: grid; place-items: center; gap: 10px; padding: 60px 20px; color: var(--muted); text-align: center; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.conf-hi { color: var(--ok); } .conf-mid { color: var(--warn); } .conf-lo { color: var(--faint); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: 0s !important; } }

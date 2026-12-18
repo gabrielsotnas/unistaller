@@ -1,0 +1,62 @@
+import { useEffect, useState } from "react";
+import { LayoutGrid, Sparkles, HardDrive, Rocket, History as HistoryIcon, ShieldAlert } from "lucide-react";
+import { api, type Drive } from "./api";
+import { bytes } from "./format";
+import Programs from "./screens/Programs";
+import Cleaner from "./screens/Cleaner";
+import Disk from "./screens/Disk";
+import Startup from "./screens/Startup";
+import History from "./screens/History";
+import "./theme.css";
+
+const screens = [
+  { id: "programs", label: "Programas", icon: LayoutGrid, el: Programs },
+  { id: "cleaner", label: "Limpeza", icon: Sparkles, el: Cleaner },
+  { id: "disk", label: "Disco", icon: HardDrive, el: Disk },
+  { id: "startup", label: "Inicialização", icon: Rocket, el: Startup },
+  { id: "history", label: "Histórico", icon: HistoryIcon, el: History },
+] as const;
+
+export default function App() {
+  const [current, setCurrent] = useState<(typeof screens)[number]["id"]>("programs");
+  const [admin, setAdmin] = useState(true);
+  const [sys, setSys] = useState<Drive | null>(null);
+
+  useEffect(() => {
+    api.systemInfo().then((s) => setAdmin(s.isAdmin)).catch(() => {});
+    api.listDrives().then((d) => setSys(d.find((x) => x.letter.toUpperCase() === "C") ?? d[0] ?? null)).catch(() => {});
+  }, []);
+
+  const Screen = screens.find((s) => s.id === current)!.el;
+  const used = sys ? sys.size - sys.free : 0;
+
+  return (
+    <div className="shell">
+      <aside className="side">
+        <div className="brand"><div className="logo" />Unistaller</div>
+        {screens.map(({ id, label, icon: Icon }) => (
+          <button key={id} className={`nav ${current === id ? "on" : ""}`} onClick={() => setCurrent(id)}>
+            <Icon size={18} strokeWidth={1.7} />{label}
+          </button>
+        ))}
+        <div className="side-foot">
+          {!admin && (
+            <div style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--warn)", marginBottom: sys ? 10 : 0 }}>
+              <ShieldAlert size={16} /> Executando sem administrador
+            </div>
+          )}
+          {sys && (
+            <>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                <span>Disco {sys.letter}:</span>
+                <span className="num">{bytes(used)} / {bytes(sys.size)}</span>
+              </div>
+              <div className="bar"><i style={{ width: `${(used / sys.size) * 100}%` }} /></div>
+            </>
+          )}
+        </div>
+      </aside>
+      <main className="canvas"><Screen /></main>
+    </div>
+  );
+}
