@@ -9,6 +9,7 @@ export interface App {
   uninstallString?: string | null; quietUninstallString?: string | null; displayIcon?: string | null;
   kind: "win32" | "store"; registryKey?: string | null; packageFullName?: string | null;
 }
+export interface RestorePoint { status: "created" | "recent"; date?: string | null }
 export interface UninstallResult { exitCode?: number | null; stillInstalled: boolean }
 export interface Leftover {
   id: string; kind: "folder" | "file" | "key" | "value"; path: string; valueName?: string | null;
@@ -27,6 +28,7 @@ export const api = {
   systemInfo: () => invoke<SystemInfo>("system_info"),
   listApps: () => invoke<App[]>("list_apps"),
   getIcons: (ids: string[]) => invoke<Record<string, string>>("get_icons", { ids }),
+  createRestorePoint: (appId: string) => invoke<RestorePoint>("create_restore_point", { id: appId }),
   uninstallApp: (id: string, silent: boolean) => invoke<UninstallResult>("uninstall_app", { id, silent }),
   scanLeftovers: (id: string) => invoke<Leftover[]>("scan_leftovers", { id }),
   removeLeftovers: (appId: string, items: Leftover[]) => invoke<OpSummary>("remove_leftovers", { id: appId, itemIds: items.map((l) => l.id) }),

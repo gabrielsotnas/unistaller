@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, X, ShieldCheck, FolderOpen, KeyRound, FileText, ListX } from "lucide-react";
-import { api, type App, type Leftover } from "../api";
+import { Check, X, ShieldCheck, FolderOpen, KeyRound, FileText, ListX, History as HistoryIcon } from "lucide-react";
+import { api, type App, type Leftover, type RestorePoint } from "../api";
+import { groupLeftovers, setGroup, type GroupKey } from "../leftovers";
 import { bytes, date } from "../format";
 import { AppIcon } from "./AppIcon";
 
-type Step = "prepare" | "running" | "scanning" | "review" | "removing" | "done" | "still";
+type Step = "prepare" | "restore" | "rpfail" | "running" | "scanning" | "review" | "removing" | "done" | "still";
 
-const stepIndex: Record<Step, number> = { prepare: 0, running: 1, still: 1, scanning: 2, review: 2, removing: 2, done: 3 };
+const stepIndex: Record<Step, number> = { prepare: 0, restore: 0, rpfail: 0, running: 1, still: 1, scanning: 2, review: 2, removing: 2, done: 3 };
 const stepLabel = ["Preparar", "Desinstalador do programa", "Revisar sobras", "Concluído"];
 
 function confClass(c: number) {
@@ -21,6 +22,27 @@ function KindIcon({ kind }: { kind: Leftover["kind"] }) {
   return <KeyRound {...p} />;
 }
 
+const groupLabel: Record<GroupKey, string> = { registry: "Registro", files: "Pastas e arquivos" };
+
+function when(iso?: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? iso : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+}
+
+function RestoreNote({ rp }: { rp: RestorePoint }) {
+  return (
+    <div className="note ok-note" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+      <HistoryIcon size={14} style={{ flex: "none", marginTop: 2 }} />
+      <span>
+        {rp.status === "created"
+          ? `Ponto de restauração criado em ${when(rp.date)}.`
+          : `Já existe um ponto de restauração de ${when(rp.date)}. O Windows cria no máximo um por dia, então ele vale para esta desinstalação.`}
+      </span>
+    </div>
+  );
+}
+
 export default function UninstallPanel({ app, icon, onClose, onFinished }: {
   app: App; icon?: string; onClose: () => void; onFinished: () => void;
 }) {
@@ -30,11 +52,14 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
   const [items, setItems] = useState<Leftover[]>([]);
   const [freed, setFreed] = useState(0);
   const [showAll, setShowAll] = useState(false);
+  const [wantRp, setWantRp] = useState(true);
+  const [rp, setRp] = useState<RestorePoint | null>(null);
 
-  useEffect(() => { setStep("prepare"); setError(null); setItems([]); setShowAll(false); }, [app.id]);
+  useEffect(() => { setStep("prepare"); setError(null); setItems([]); setShowAll(false); setRp(null); }, [app.id]);
 
   const chosen = useMemo(() => items.filter((i) => i.selected), [items]);
-  const visible = showAll ? items : items.filter((i) => i.confidence >= 40);
+  const groups = useMemo(() => groupLeftovers(items, showAll), [items, showAll]);
+  const visibleCount = groups.reduce((n, g) => n + g.items.length, 0);
 
   async function scan() {
     setStep("scanning");
@@ -45,6 +70,16 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
   }
 
   async function uninstall() {
+    setError(null);
+    if (wantRp && !rp) {
+      setStep("restore");
+      try { setRp(await api.createRestorePoint(app.id)); }
+      catch (e) { setError(String(e)); setStep("rpfail"); return; }
+    }
+    await runUninstaller();
+  }
+
+  async function runUninstaller() {
     setError(null);
     setStep("running");
     try {
@@ -95,6 +130,9 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
             <span>Tipo</span><span>{app.kind === "store" ? "Microsoft Store" : "Win32"}</span>
             {app.installLocation && <><span>Pasta</span><span className="mono">{app.installLocation}</span></>}
           </div>
+          <div className={`switch ${wantRp ? "on" : ""}`} onClick={() => setWantRp(!wantRp)}>
+            <i /> Criar ponto de restauração antes (recomendado)
+          </div>
           {app.kind === "win32" && (
             <div className={`switch ${silent ? "on" : ""}`} onClick={() => setSilent(!silent)}>
               <i /> Modo silencioso (sem as telas do desinstalador)
@@ -112,9 +150,22 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
         </>
       )}
 
-      {(step === "running" || step === "scanning" || step === "removing") && (
+      {rp && step !== "prepare" && step !== "done" && <RestoreNote rp={rp} />}
+
+      {step === "rpfail" && (
+        <>
+          <div className="note warn">Sem o ponto de restauração, não dá para voltar o Windows a como estava antes. As sobras removidas continuam indo para a quarentena.</div>
+          <div className="actions" style={{ flexDirection: "column" }}>
+            <button className="btn danger" onClick={runUninstaller}>Continuar sem ponto</button>
+            <button className="btn ghost" onClick={() => { setError(null); setStep("prepare"); }}>Cancelar</button>
+          </div>
+        </>
+      )}
+
+      {(step === "restore" || step === "running" || step === "scanning" || step === "removing") && (
         <div className="empty" style={{ padding: "40px 0" }}>
           <div className="spin" />
+          {step === "restore" && <>Criando ponto de restauração…<div className="sub" style={{ fontSize: 12 }}>Pode levar um minuto.</div></>}
           {step === "running" && <>Aguardando o desinstalador terminar…<div className="sub" style={{ fontSize: 12 }}>Se abrir uma janela do programa, siga os passos dela.</div></>}
           {step === "scanning" && "Procurando sobras…"}
           {step === "removing" && "Movendo para a quarentena…"}
@@ -136,19 +187,32 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
           <div className="lbl">
             {items.length === 0 ? "Nenhuma sobra encontrada" : `${items.length} sobras encontradas · ${bytes(items.reduce((s, i) => s + i.sizeBytes, 0))}`}
           </div>
-          {visible.map((l) => (
-            <div className="left" key={l.id} onClick={() => toggle(l.id)}>
-              <button className={`cb ${l.selected ? "on" : ""}`} aria-label="Selecionar">{l.selected && <Check size={12} strokeWidth={3} />}</button>
-              <KindIcon kind={l.kind} />
-              <div style={{ minWidth: 0 }}>
-                <div className="path">{l.path}{l.valueName ? ` → ${l.valueName}` : ""}</div>
-                <div className="why">{l.reasons.join(" · ")}{l.sizeBytes > 0 ? ` · ${bytes(l.sizeBytes)}` : ""}</div>
+          {groups.map((g) => (
+            <div className="lgroup" key={g.key}>
+              <div className="lghead">
+                {g.key === "registry" ? <KeyRound size={15} /> : <FolderOpen size={15} />}
+                <b>{groupLabel[g.key]}</b>
+                <span className="why">{g.selected} de {g.items.length} marcados{g.bytes > 0 ? ` · ${bytes(g.bytes)}` : ""}</span>
+                <span style={{ flex: 1 }} />
+                <button className="flink" onClick={() => setItems((xs) => setGroup(xs, g.key, g.selected < g.items.length, showAll))}>
+                  {g.selected < g.items.length ? "Marcar todos" : "Desmarcar todos"}
+                </button>
               </div>
-              <span className={`conf ${confClass(l.confidence)}`}>{l.confidence}%</span>
+              {g.items.map((l) => (
+                <div className="left" key={l.id} onClick={() => toggle(l.id)}>
+                  <button className={`cb ${l.selected ? "on" : ""}`} aria-label="Selecionar">{l.selected && <Check size={12} strokeWidth={3} />}</button>
+                  <KindIcon kind={l.kind} />
+                  <div style={{ minWidth: 0 }}>
+                    <div className="path">{l.path}{l.valueName ? ` → ${l.valueName}` : ""}</div>
+                    <div className="why">{l.reasons.join(" · ")}{l.sizeBytes > 0 ? ` · ${bytes(l.sizeBytes)}` : ""}</div>
+                  </div>
+                  <span className={`conf ${confClass(l.confidence)}`}>{l.confidence}%</span>
+                </div>
+              ))}
             </div>
           ))}
-          {items.length > visible.length && (
-            <button className="btn ghost" onClick={() => setShowAll(true)}>Mostrar mais {items.length - visible.length} com baixa confiança</button>
+          {items.length > visibleCount && (
+            <button className="btn ghost" onClick={() => setShowAll(true)}>Mostrar mais {items.length - visibleCount} com baixa confiança</button>
           )}
           <div className="actions">
             <button className="btn" onClick={() => { setStep("done"); onFinished(); }}>Pular</button>

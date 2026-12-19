@@ -13,14 +13,28 @@ export default function BatchDialog({ apps, onClose }: { apps: App[]; onClose: (
   const [rows, setRows] = useState<Row[]>(apps.map((app) => ({ app, state: "wait" })));
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState(false);
+  const [wantRp, setWantRp] = useState(true);
+  const [rpMsg, setRpMsg] = useState<{ text: string; err?: boolean } | null>(null);
   const cancel = useRef(false);
 
   useEffect(() => () => { cancel.current = true; }, []);
 
   const set = (i: number, r: Partial<Row>) => setRows((xs) => xs.map((x, j) => (j === i ? { ...x, ...r } : x)));
 
-  async function start() {
+  async function start(skipRp = false) {
     setStarted(true);
+    setRpMsg(null);
+    if (wantRp && !skipRp) {
+      setRpMsg({ text: "Criando ponto de restauração…" });
+      try {
+        const rp = await api.createRestorePoint(apps[0].id);
+        setRpMsg({ text: rp.status === "created" ? "Ponto de restauração criado." : "Já existe um ponto de restauração de hoje; ele vale para estas desinstalações." });
+      } catch (e) {
+        setRpMsg({ text: String(e), err: true });
+        setStarted(false);
+        return;
+      }
+    }
     for (let i = 0; i < apps.length && !cancel.current; i++) {
       const app = apps[i];
       set(i, { state: "run" });
@@ -48,6 +62,12 @@ export default function BatchDialog({ apps, onClose }: { apps: App[]; onClose: (
         <div className="sub" style={{ fontSize: 13 }}>
           Cada um roda no modo silencioso, um por vez. Só as sobras com alta confiança são removidas, e tudo fica no Histórico para desfazer.
         </div>
+        {!started && !rpMsg?.err && (
+          <div className={`switch ${wantRp ? "on" : ""}`} onClick={() => setWantRp(!wantRp)}>
+            <i /> Criar ponto de restauração antes (recomendado)
+          </div>
+        )}
+        {rpMsg && <div className={`note ${rpMsg.err ? "err" : ""}`}>{rpMsg.text}</div>}
         {rows.map((r) => (
           <div key={r.app.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ width: 18, display: "grid", placeItems: "center" }}>
@@ -59,7 +79,13 @@ export default function BatchDialog({ apps, onClose }: { apps: App[]; onClose: (
             <span className="why">{r.detail}</span>
           </div>
         ))}
-        {!started && <button className="btn danger" onClick={start}>Desinstalar todos</button>}
+        {!started && !rpMsg?.err && <button className="btn danger" onClick={() => start()}>Desinstalar todos</button>}
+        {!started && rpMsg?.err && (
+          <div className="actions" style={{ flexDirection: "column" }}>
+            <button className="btn danger" onClick={() => start(true)}>Continuar sem ponto</button>
+            <button className="btn ghost" onClick={onClose}>Cancelar</button>
+          </div>
+        )}
         {done && <button className="btn" onClick={onClose}>Fechar</button>}
       </div>
     </div>

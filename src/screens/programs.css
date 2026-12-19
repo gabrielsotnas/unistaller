@@ -66,3 +66,12 @@
 .note.err { border-color: rgba(240, 87, 92, .4); color: var(--text); white-space: pre-wrap; }
 .big-ok { display: grid; place-items: center; gap: 8px; padding: 20px 0; text-align: center; }
 .big-ok b { font-size: 22px; }
+
+/* Revisão das sobras em grupos (Registro / Pastas e arquivos) */
+.lgroup { display: flex; flex-direction: column; gap: 6px; }
+.lghead { display: flex; align-items: center; gap: 8px; padding: 4px 2px; color: var(--text); }
+.lghead svg { color: var(--accent); flex: none; }
+.lghead { flex-wrap: wrap; row-gap: 0; }
+.lghead b, .lghead .flink { white-space: nowrap; }
+.lghead .why { order: 5; flex-basis: 100%; padding-left: 23px; }
+.note.ok-note { border-color: rgba(80, 200, 140, .35); color: var(--text); }
