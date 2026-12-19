@@ -4,7 +4,7 @@
 
 All notable changes to Unistaller are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] — unreleased
+## [0.2.0] — 2026-12-19
 
 ### Added
 - **Three themes: Graphite, Light and Ocean.** Switch them in Settings, at the bottom of the menu. The change applies at once and is saved.
@@ -34,5 +34,5 @@ First public release.
 - Leftover scan with a confidence score and a reason for every item, a veto list of system folders, and a quarantine you can undo from History.
 - Cleanup (18 rules), disk optimization (TRIM on SSD, defrag on HDD) and a startup manager.
 
-[0.2.0]: https://github.com/gabrielsotnas/unistaller/compare/v0.1.0...HEAD
+[0.2.0]: https://github.com/gabrielsotnas/unistaller/releases/tag/v0.2.0
 [0.1.0]: https://github.com/gabrielsotnas/unistaller/releases/tag/v0.1.0

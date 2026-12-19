@@ -4,7 +4,7 @@ Português · [English](CHANGELOG.en.md)
 
 Todas as mudanças relevantes do Unistaller ficam aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [0.2.0] — não lançada
+## [0.2.0] — 2026-12-19
 
 ### Novidades
 - **Três temas: Grafite, Claro e Oceano.** Troque em Configurações, no fim do menu. A mudança vale na hora e fica salva.
@@ -34,5 +34,5 @@ Primeira versão pública.
 - Busca de sobras com nota de confiança e motivo para cada item, lista de veto de pastas do sistema e quarentena com desfazer no Histórico.
 - Limpeza (18 regras), otimização de disco (TRIM no SSD, desfragmentação no HD) e gerenciador de inicialização.
 
-[0.2.0]: https://github.com/gabrielsotnas/unistaller/compare/v0.1.0...HEAD
+[0.2.0]: https://github.com/gabrielsotnas/unistaller/releases/tag/v0.2.0
 [0.1.0]: https://github.com/gabrielsotnas/unistaller/releases/tag/v0.1.0
