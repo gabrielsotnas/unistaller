@@ -11,7 +11,7 @@ Use sempre as ferramentas Superpowers e ECC. Não pule etapas por achar a mudan�
 3. **Antes de dizer que terminou:** `superpowers:verification-before-completion` e `ecc:code-review`. Em código que toca arquivos, registro, processos ou comandos de shell, rode também `ecc:security-review`.
 4. **Verifique de verdade:**
    - `npm test` (vitest) e `npx tsc --noEmit` para o frontend.
-   - `cargo check` em `src-tauri` para o backend. Os testes Rust (`cargo test`) exigem elevação, porque o executável pede administrador, e isso deve ser dito ao usuário quando não rodarem.
+   - `cargo check` e `cargo test` em `src-tauri` para o backend (os testes da biblioteca rodam sem elevação; se algum dia pedirem administrador, diga ao usuário que não rodaram).
    - Mudança visual: abra o build no navegador com dados de exemplo e confira, inclusive combinações (filtros juntos, listas longas com rolagem).
 5. **Relate com honestidade** o que foi testado e o que não foi.
 6. **Build e entrega (pedido do Gabriel):**
