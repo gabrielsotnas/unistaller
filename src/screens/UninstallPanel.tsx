@@ -58,7 +58,7 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
     if (chosen.length === 0) { setFreed(0); setStep("done"); onFinished(); return; }
     setStep("removing");
     try {
-      const op = await api.removeLeftovers(app.name, chosen);
+      const op = await api.removeLeftovers(app.id, chosen);
       setFreed(op.totalBytes);
       setStep("done");
       onFinished();

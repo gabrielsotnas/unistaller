@@ -59,6 +59,11 @@ fn quarantine_in(base: &Path, app_name: &str, items: &[Leftover]) -> Result<OpSu
     let mut errors = Vec::new();
 
     for (i, it) in items.iter().enumerate() {
+        // Second line of defence: protected locations are refused here too, not only in the scan.
+        if it.kind != "value" && crate::score::is_vetoed(&it.path) {
+            errors.push(format!("{}: local protegido, não foi removido", it.path));
+            continue;
+        }
         let result: Result<Item, String> = match it.kind.as_str() {
             "folder" | "file" => {
                 let src = Path::new(&it.path);
@@ -280,6 +285,14 @@ mod tests {
         std::fs::create_dir_all(&src).unwrap(); // reinstalled meanwhile
         assert!(restore_in(base.path(), &op.id).is_err());
         assert!(base.path().join(&op.id).join("manifest.json").exists(), "kept for a later retry");
+    }
+
+    #[test]
+    fn refuses_protected_paths() {
+        let base = tempfile::tempdir().unwrap();
+        // A drive letter that does not exist: the guard is tested without going near real system folders.
+        let err = quarantine_in(base.path(), "X", &[folder(Path::new(r"Q:\Windows\Unistaller-test"))]).unwrap_err();
+        assert!(err.contains("protegido"));
     }
 
     #[test]

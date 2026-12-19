@@ -29,7 +29,7 @@ export default function BatchDialog({ apps, onClose }: { apps: App[]; onClose: (
         if (r.stillInstalled) { set(i, { state: "still", detail: "Ainda instalado" }); continue; }
         const left = (await api.scanLeftovers(app.id)).filter((l) => l.selected);
         let freed = 0;
-        if (left.length) freed = (await api.removeLeftovers(app.name, left)).totalBytes;
+        if (left.length) freed = (await api.removeLeftovers(app.id, left)).totalBytes;
         set(i, { state: "ok", detail: left.length ? `${left.length} sobras · ${bytes(freed)}` : "Sem sobras" });
       } catch (e) {
         set(i, { state: "err", detail: String(e) });

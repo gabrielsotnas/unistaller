@@ -29,7 +29,7 @@ export const api = {
   getIcons: (ids: string[]) => invoke<Record<string, string>>("get_icons", { ids }),
   uninstallApp: (id: string, silent: boolean) => invoke<UninstallResult>("uninstall_app", { id, silent }),
   scanLeftovers: (id: string) => invoke<Leftover[]>("scan_leftovers", { id }),
-  removeLeftovers: (appName: string, items: Leftover[]) => invoke<OpSummary>("remove_leftovers", { appName, items }),
+  removeLeftovers: (appId: string, items: Leftover[]) => invoke<OpSummary>("remove_leftovers", { id: appId, itemIds: items.map((l) => l.id) }),
   listHistory: () => invoke<OpSummary[]>("list_history"),
   restoreOp: (id: string) => invoke<void>("restore_op", { id }),
   purgeOp: (id: string) => invoke<void>("purge_op", { id }),

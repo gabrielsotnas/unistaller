@@ -21,6 +21,11 @@ use types::*;
 #[derive(Default)]
 pub struct AppCache(pub Mutex<HashMap<String, App>>);
 
+/// Last leftover scan per app id. Removal only accepts ids from here, so the UI
+/// can never ask the (admin) backend to move an arbitrary path.
+#[derive(Default)]
+pub struct LeftoverCache(pub Mutex<HashMap<String, (String, Vec<Leftover>)>>);
+
 async fn blocking<T, F>(f: F) -> Result<T, String>
 where
     T: Send + 'static,
@@ -68,14 +73,23 @@ async fn uninstall_app(id: String, silent: bool, cache: State<'_, AppCache>) -> 
 }
 
 #[tauri::command]
-async fn scan_leftovers(id: String, cache: State<'_, AppCache>) -> Result<Vec<Leftover>, String> {
+async fn scan_leftovers(id: String, cache: State<'_, AppCache>, found: State<'_, LeftoverCache>) -> Result<Vec<Leftover>, String> {
     let app = cached(&cache, &id)?;
     let others: Vec<App> = cache.0.lock().unwrap().values().filter(|a| a.id != id).cloned().collect();
-    blocking(move || Ok(leftovers::scan(&app, &others))).await
+    let name = app.name.clone();
+    let list = blocking(move || Ok(leftovers::scan(&app, &others))).await?;
+    found.0.lock().unwrap().insert(id, (name, list.clone()));
+    Ok(list)
 }
 
 #[tauri::command]
-async fn remove_leftovers(app_name: String, items: Vec<Leftover>) -> Result<OpSummary, String> {
+async fn remove_leftovers(id: String, item_ids: Vec<String>, found: State<'_, LeftoverCache>) -> Result<OpSummary, String> {
+    let (app_name, items) = {
+        let mut map = found.0.lock().unwrap();
+        let (name, list) = map.remove(&id).ok_or("Procure as sobras de novo antes de remover.")?;
+        let chosen: Vec<Leftover> = list.into_iter().filter(|l| item_ids.contains(&l.id)).collect();
+        (name, chosen)
+    };
     blocking(move || quarantine::quarantine(&app_name, &items)).await
 }
 
@@ -140,6 +154,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(AppCache::default())
+        .manage(LeftoverCache::default())
         .invoke_handler(tauri::generate_handler![
             system_info,
             list_apps, get_icons, uninstall_app, scan_leftovers, remove_leftovers,
