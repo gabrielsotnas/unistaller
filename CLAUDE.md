@@ -19,6 +19,30 @@ Use sempre as ferramentas Superpowers e ECC. Não pule etapas por achar a mudan�
    - O instalador sai em `src-tauri\target\release\bundle\nsis\`.
    - Ao terminar, instale a versão nova (`/S`) e abra o app para o Gabriel usar. Faça isso pelo terminal real dele (`run_in_terminal`), porque o `%LOCALAPPDATA%` visto pelo agente é uma cópia privada do app e o exe instalado ali não aparece. Confirme com `Get-Process unistaller` e a data do exe.
 
+## Definição de pronto
+
+Uma entrega de código só está pronta quando cada item abaixo foi feito. Os detalhes de cada etapa estão em "Forma de trabalhar".
+
+1. Planejamento: `superpowers:brainstorming` e `superpowers:writing-plans` antes de criar uma função.
+2. TDD: `superpowers:test-driven-development`, com testes das interações entre partes (ex.: filtros que dependem uns dos outros).
+3. Revisão de código: `ecc:code-review`.
+4. Revisão de segurança: `ecc:security-review` antes de qualquer release e em toda mudança que apaga arquivos, mexe no registro ou roda como administrador.
+5. Verificação: `superpowers:verification-before-completion` antes de dizer que terminou.
+6. Build e instalação: Unistaller fechado antes de compilar, instalador gerado em `app\src-tauri\target\release\bundle\nsis\` (nunca em outra pasta), versão nova instalada e aberta para o Gabriel testar.
+7. Publicação: perguntar ao Gabriel antes de enviar ao GitHub ou publicar release.
+
+**Relatório final de toda entrega:** uma linha por item acima, marcada como feito ou não feito, e o motivo de cada um não feito. Exemplo:
+
+```
+1. Planejamento: feito
+2. TDD: feito (12 testes novos, incluindo filtro + busca juntos)
+3. Revisão de código: feito, sem achados
+4. Revisão de segurança: não feito (mudança só visual, não toca arquivos nem registro)
+5. Verificação: feito (npm test, tsc, cargo test)
+6. Build e instalação: feito (0.2.1 instalada e aberta)
+7. Publicação: aguardando o OK do Gabriel
+```
+
 ## Regras do código
 
 - A lógica pura (filtros, regras) fica em módulos testáveis como `src/filters.ts`, não dentro dos componentes React.
