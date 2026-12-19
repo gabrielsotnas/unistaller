@@ -1,40 +1,122 @@
+<div align="center">
+
+<img src="docs/logo.png" width="104" alt="Unistaller" />
+
 # Unistaller
 
-**Uma alternativa gratuita e de código aberto ao Revo Uninstaller, para Windows 10 e 11.**
+**Desinstale de verdade. Sem sobras, sem sustos.**
 
-Desinstala programas por completo, removendo também arquivos, pastas, chaves do registro e entradas de inicialização que ficam para trás. Também limpa o sistema, otimiza o disco e controla o que abre com o Windows, tudo numa interface escura e direta.
+Uma alternativa gratuita e de código aberto ao Revo Uninstaller para Windows 10 e 11.
 
-> O Unistaller é um projeto independente. Não tem nenhuma ligação com a VS Revo Group nem com o Revo Uninstaller, e não usa código, textos ou imagens deles. "Revo Uninstaller" é marca dos seus respectivos donos e aparece aqui só para dizer a que o projeto se compara.
+Português · [English](README.en.md)
 
-![Programas](docs/screenshots/programas.jpg)
+[![Versão](https://img.shields.io/github/v/release/gabrielsotnas/unistaller?style=for-the-badge&color=8b5cf6&label=vers%C3%A3o)](https://github.com/gabrielsotnas/unistaller/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/gabrielsotnas/unistaller/total?style=for-the-badge&color=46c487)](https://github.com/gabrielsotnas/unistaller/releases)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-e6b450?style=for-the-badge)](LICENSE)
+[![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white)](#-instalar)
+[![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?style=for-the-badge&logo=tauri&logoColor=white)](https://tauri.app)
 
-## O que ele faz
+<a href="https://github.com/gabrielsotnas/unistaller/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20Baixar%20para%20Windows-8b5cf6?style=for-the-badge" height="44" alt="Baixar para Windows" /></a>
 
-- **Programas.** Lista tudo o que está instalado: programas Win32 (64 e 32 bits, por máquina e por usuário) e apps da Microsoft Store, com ícone, editor, data e tamanho. Tem busca, filtros e desinstalação em lote.
-- **Desinstalação guiada.** São 4 passos: preparar, rodar o desinstalador original, revisar as sobras e concluir. O app espera o desinstalador terminar de verdade, inclusive as cópias que o NSIS e o Inno relançam a partir do `%TEMP%`. Tem modo silencioso para MSI, Inno e NSIS, e remoção forçada para quando o desinstalador está quebrado.
-- **Sobras com explicação.** Cada item encontrado vem com uma nota de confiança (0–100%) e o motivo, por exemplo "O nome da pasta é igual ao do programa". Só vem pré-marcado o que passa de 75%. Itens que também combinam com outro programa instalado nunca vêm marcados, e as pastas do sistema ficam numa lista de veto que nenhuma nota supera.
-- **Tudo pode ser desfeito.** Nada é apagado direto. Arquivos vão para uma quarentena, chaves do registro são exportadas antes de sair, e valores são salvos byte a byte. Um clique no Histórico devolve tudo.
-- **Limpeza.** São 18 regras: temporários, cache do Windows Update, relatórios de erro, miniaturas, caches de navegadores, de shaders da placa de vídeo e de apps como Discord e Steam, além da Lixeira. O tamanho mostrado é medido de verdade antes de limpar, e arquivos em uso são pulados.
-- **Disco.** Detecta se cada unidade é SSD ou HD. No SSD faz TRIM, porque desfragmentar SSD só gasta a vida útil dele. No HD, analisa e desfragmenta.
-- **Inicialização.** Liga e desliga o que abre com o Windows, do mesmo jeito que o Gerenciador de Tarefas faz, e avisa quando o arquivo de um item não existe mais.
+<br/><br/>
+
+<img src="docs/screenshots/programas.jpg" width="880" alt="Tela de programas do Unistaller" />
+
+</div>
+
+---
+
+## ✨ Destaques
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🛟 Ponto de restauração
+Antes de desinstalar, cria um ponto de restauração do Windows (opção já ligada). Se algo der errado, o PC volta a como estava.
+
+</td>
+<td width="33%" valign="top">
+
+### 🔍 Você vê o que sai
+As sobras aparecem em **Registro** e **Pastas e arquivos**, cada uma com nota de confiança e o motivo. Você marca item por item.
+
+</td>
+<td width="33%" valign="top">
+
+### ↩️ Tudo se desfaz
+Nada é apagado direto: arquivos vão para a quarentena e o registro é salvo antes. Um clique no Histórico devolve tudo.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🎛️ Filtros inteligentes
+Tipo, tamanho, data e editor. Os filtros conversam entre si: cada opção mostra quantos programas sobram.
+
+</td>
+<td valign="top">
+
+### 🧹 Limpeza e disco
+18 regras de limpeza com tamanho medido antes. TRIM no SSD, desfragmentação só no HD.
+
+</td>
+<td valign="top">
+
+### 🔒 Privado
+Sem conta, sem telemetria, sem nenhuma chamada de rede. Tudo roda no seu PC.
+
+</td>
+</tr>
+</table>
+
+## 🧭 Como funciona a desinstalação
+
+```
+ 1. Preparar          2. Desinstalador        3. Revisar sobras             4. Pronto
+ ─────────────        ────────────────        ─────────────────────         ─────────
+ ponto de             roda o desinstalador    Registro         [x] [x] [ ]  tudo na
+ restauração    ──▶   do próprio programa ──▶ Pastas e arquivos [x] [x]  ──▶ quarentena,
+ (recomendado)        e espera ele acabar     com nota e motivo             desfazível
+```
+
+O Unistaller espera o desinstalador terminar de verdade, inclusive as cópias que o NSIS e o Inno relançam a partir do `%TEMP%`. Tem modo silencioso (MSI, Inno, NSIS), remoção forçada para desinstaladores quebrados e desinstalação em lote.
+
+<details>
+<summary><b>Como as sobras são avaliadas</b></summary>
+
+<br/>
+
+- Cada item recebe uma nota de 0 a 100% e o motivo, por exemplo "O nome da pasta é igual ao do programa".
+- Só vem pré-marcado o que passa de 75%.
+- Itens que também combinam com outro programa instalado nunca vêm marcados.
+- Pastas do sistema ficam numa lista de veto que nenhuma nota supera, e a quarentena confere essa lista de novo antes de mover.
+- O backend só remove o que ele mesmo encontrou na última busca. A interface não consegue pedir para apagar um caminho qualquer.
+
+</details>
+
+## 🖼️ Telas
 
 | Sobras | Limpeza |
-|---|---|
+|:---:|:---:|
 | ![Sobras](docs/screenshots/sobras.jpg) | ![Limpeza](docs/screenshots/limpeza.jpg) |
 | **Disco** | **Inicialização** |
 | ![Disco](docs/screenshots/disco.jpg) | ![Inicialização](docs/screenshots/inicializacao.jpg) |
 
-## Privacidade
+## 📦 Instalar
 
-Sem conta, sem telemetria e sem nenhuma chamada de rede. Tudo roda no seu PC.
+1. Baixe o `Unistaller_x.y.z_x64-setup.exe` em [Releases](https://github.com/gabrielsotnas/unistaller/releases/latest).
+2. Execute. O app pede permissão de administrador ao abrir, porque precisa dela para remover sobras em Program Files, limpar caches do Windows e otimizar discos.
 
-## Instalar
+> [!NOTE]
+> O instalador ainda não tem assinatura digital, então o Windows pode mostrar "editor desconhecido". Clique em **Mais informações → Executar assim mesmo**.
 
-Baixe o `Unistaller_x.y.z_x64-setup.exe` em Releases e execute. O app pede permissão de administrador ao abrir, porque precisa dela para remover sobras em Program Files, limpar caches do Windows e otimizar discos.
+## 📝 Novidades
 
-Como o instalador ainda não tem assinatura digital, o Windows pode mostrar o aviso "editor desconhecido". Nesse caso, clique em **Mais informações → Executar assim mesmo**.
+Veja o [histórico de versões](CHANGELOG.md).
 
-## Compilar a partir do código
+## 🛠️ Compilar a partir do código
 
 Requisitos: Windows 10/11, [Node.js](https://nodejs.org) 20+, [Rust](https://rustup.rs) estável e o Visual Studio Build Tools com a carga "Desenvolvimento para desktop com C++".
 
@@ -44,24 +126,32 @@ npm run tauri dev     # modo de desenvolvimento
 npm run tauri build   # instalador em src-tauri/target/release/bundle/
 ```
 
-Testes do motor:
+Testes:
 
 ```powershell
-cd src-tauri
-cargo test --lib
+npm test                          # interface (vitest)
+cd src-tauri; cargo test --lib    # motor em Rust
 ```
 
+> [!TIP]
 > Se o Controle Inteligente de Aplicativos do Windows estiver ligado, ele bloqueia os binários que o `cargo` gera e a compilação falha com "os error 4551".
 
-## Como é feito
+<details>
+<summary><b>Como é feito</b></summary>
+
+<br/>
 
 - [Tauri 2](https://tauri.app), com interface em React + TypeScript e motor em Rust (`winreg`, `sysinfo`, `walkdir`, `rayon`, `windows-rs`).
-- O código Rust fica em `src-tauri/src/`, com um módulo por responsabilidade: `apps`, `uninstall`, `score`, `leftovers`, `quarantine`, `cleaner`, `disk` e `startup`.
-- As telas ficam em `src/screens/`, e as cores e componentes em `src/theme.css`.
-- O design está em `docs/superpowers/specs/` e o plano de implementação em `docs/superpowers/plans/`.
+- Rust em `src-tauri/src/`, um módulo por responsabilidade: `apps`, `uninstall`, `score`, `leftovers`, `quarantine`, `restore`, `cleaner`, `disk` e `startup`.
+- Telas em `src/screens/`; lógica pura e testada em módulos como `src/filters.ts` e `src/leftovers.ts`.
+- Designs em `docs/superpowers/specs/` e planos em `docs/superpowers/plans/`.
 
 Ideias de produto foram estudadas a partir de dois projetos abertos com licença MIT, [Prune](https://github.com/jimman0I/prune) e [Raze](https://github.com/ethemdemirkaya/raze). O código do Unistaller foi escrito do zero.
 
-## Licença
+</details>
+
+## ⚖️ Licença e aviso
 
 MIT. Veja [LICENSE](LICENSE).
+
+<sub>O Unistaller é um projeto independente. Não tem ligação com a VS Revo Group nem com o Revo Uninstaller, e não usa código, textos ou imagens deles. "Revo Uninstaller" é marca dos seus donos e aparece aqui só para dizer a que o projeto se compara.</sub>
