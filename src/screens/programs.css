@@ -12,9 +12,9 @@
 .thead button.on { color: var(--text); }
 .filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: -6px; }
 .f-ico { color: var(--faint); }
-.fsel { appearance: none; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239a9cab' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center; border: 1px solid var(--line); border-radius: 20px; padding: 6px 28px 6px 12px; font-size: 13px; color: var(--muted); outline: 0; cursor: pointer; max-width: 190px; text-overflow: ellipsis; }
+.fsel { appearance: none; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888c9c' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center; border: 1px solid var(--line); border-radius: 20px; padding: 6px 28px 6px 12px; font-size: 13px; color: var(--muted); outline: 0; cursor: pointer; max-width: 190px; text-overflow: ellipsis; }
 .fsel.wide { max-width: 240px; }
-.fsel:hover { border-color: #34364a; color: var(--text); }
+.fsel:hover { border-color: var(--line-strong); color: var(--text); }
 .fsel:focus-visible { border-color: var(--accent); }
 .fsel.on { background-color: var(--accent-soft); border-color: transparent; color: var(--accent); }
 .fsel option { background: var(--surface-2); color: var(--text); }
@@ -41,13 +41,13 @@
 .ico.big { width: 52px; height: 52px; border-radius: 14px; font-size: 20px; }
 .ico.big img { width: 36px; height: 36px; }
 .cb { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--faint); flex: none; display: grid; place-items: center; background: none; padding: 0; }
-.cb.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cb.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .panel { width: 380px; flex: none; border-left: 1px solid var(--line); padding: 26px 22px; display: flex; flex-direction: column; gap: 16px; background: linear-gradient(180deg, var(--accent-soft), transparent 160px); overflow: auto; }
 .steps { display: flex; gap: 6px; }
 .steps div { flex: 1; height: 4px; border-radius: 3px; background: var(--surface-2); transition: background .3s; }
 .steps div.d { background: var(--accent); }
 .left { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-.left:hover { border-color: #34364a; }
+.left:hover { border-color: var(--line-strong); }
 .left .path { font-family: var(--mono); font-size: 12px; word-break: break-all; }
 .why { font-size: 12px; color: var(--muted); }
 .conf { margin-left: auto; padding-left: 8px; font-size: 12px; font-weight: 600; flex: none; }
@@ -60,10 +60,10 @@
 .switch i { width: 34px; height: 20px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); position: relative; transition: background .2s; flex: none; }
 .switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
 .switch.on i { background: var(--accent); border-color: transparent; }
-.switch.on i::after { transform: translateX(14px); background: #fff; }
+.switch.on i::after { transform: translateX(14px); background: var(--on-accent); }
 .note { font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
-.note.warn { border-color: rgba(230, 180, 80, .35); color: var(--text); }
-.note.err { border-color: rgba(240, 87, 92, .4); color: var(--text); white-space: pre-wrap; }
+.note.warn { border-color: color-mix(in srgb, var(--warn) 35%, transparent); color: var(--text); }
+.note.err { border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--text); white-space: pre-wrap; }
 .big-ok { display: grid; place-items: center; gap: 8px; padding: 20px 0; text-align: center; }
 .big-ok b { font-size: 22px; }
 
@@ -74,4 +74,4 @@
 .lghead { flex-wrap: wrap; row-gap: 0; }
 .lghead b, .lghead .flink { white-space: nowrap; }
 .lghead .why { order: 5; flex-basis: 100%; padding-left: 23px; }
-.note.ok-note { border-color: rgba(80, 200, 140, .35); color: var(--text); }
+.note.ok-note { border-color: color-mix(in srgb, var(--ok) 35%, transparent); color: var(--text); }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, X, AlertTriangle } from "lucide-react";
 import { api, type App } from "../api";
-import { bytes, dateTime } from "../format";
+import { useI18n } from "../I18nProvider";
 
 type Row = { app: App; state: "wait" | "run" | "ok" | "still" | "err"; detail?: string };
 
@@ -10,6 +10,8 @@ type Row = { app: App; state: "wait" | "run" | "ok" | "still" | "err"; detail?: 
  * then quarantines only the leftovers the engine pre-selected (≥ 75%, not shared).
  */
 export default function BatchDialog({ apps, onClose }: { apps: App[]; onClose: () => void }) {
+  const { t, fmt } = useI18n();
+  const { bytes, dateTime } = fmt;
   const [rows, setRows] = useState<Row[]>(apps.map((app) => ({ app, state: "wait" })));
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState(false);
@@ -25,10 +27,10 @@ export default function BatchDialog({ apps, onClose }: { apps: App[]; onClose: (
     setStarted(true);
     setRpMsg(null);
     if (wantRp && !skipRp) {
-      setRpMsg({ text: "Criando ponto de restauração…" });
+      setRpMsg({ text: t("un.creatingRp") });
       try {
         const rp = await api.createRestorePoint(apps[0].id);
-        setRpMsg({ text: rp.status === "created" ? "Ponto de restauração criado." : `Já existe um ponto de restauração de ${rp.date ? dateTime(rp.date) : "menos de 24 horas"}. O Windows cria no máximo um por dia, então ele vale para estas desinstalações.` });
+        setRpMsg({ text: rp.status === "created" ? t("batch.rpCreated") : t("batch.rpExists", { date: rp.date ? dateTime(rp.date) : t("batch.lessThanDay") }) });
       } catch (e) {
         setRpMsg({ text: String(e), err: true });
         setStarted(false);
@@ -40,11 +42,11 @@ export default function BatchDialog({ apps, onClose }: { apps: App[]; onClose: (
       set(i, { state: "run" });
       try {
         const r = await api.uninstallApp(app.id, true);
-        if (r.stillInstalled) { set(i, { state: "still", detail: "Ainda instalado" }); continue; }
+        if (r.stillInstalled) { set(i, { state: "still", detail: t("batch.still") }); continue; }
         const left = (await api.scanLeftovers(app.id)).filter((l) => l.selected);
         let freed = 0;
         if (left.length) freed = (await api.removeLeftovers(app.id, left)).totalBytes;
-        set(i, { state: "ok", detail: left.length ? `${left.length} sobras · ${bytes(freed)}` : "Sem sobras" });
+        set(i, { state: "ok", detail: left.length ? t("batch.left", { n: left.length, size: bytes(freed) }) : t("batch.noLeft") });
       } catch (e) {
         set(i, { state: "err", detail: String(e) });
       }
@@ -53,18 +55,16 @@ export default function BatchDialog({ apps, onClose }: { apps: App[]; onClose: (
   }
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(5,5,8,.6)", display: "grid", placeItems: "center", zIndex: 10 }}>
+    <div style={{ position: "fixed", inset: 0, background: "var(--overlay)", display: "grid", placeItems: "center", zIndex: 10 }}>
       <div className="card" style={{ width: 520, maxHeight: "80vh", overflow: "auto", padding: 22, display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "center" }}>
-          <b style={{ fontSize: 17, flex: 1 }}>Desinstalar {apps.length} programas</b>
-          {(!started || done) && <button className="btn ghost" style={{ border: 0, padding: 6 }} onClick={onClose}><X size={16} /></button>}
+          <b style={{ fontSize: 17, flex: 1 }}>{t("batch.title", { n: apps.length })}</b>
+          {(!started || done) && <button className="btn ghost" style={{ border: 0, padding: 6 }} onClick={onClose} title={t("common.close")}><X size={16} /></button>}
         </div>
-        <div className="sub" style={{ fontSize: 13 }}>
-          Cada um roda no modo silencioso, um por vez. Só as sobras com alta confiança são removidas, e tudo fica no Histórico para desfazer.
-        </div>
+        <div className="sub" style={{ fontSize: 13 }}>{t("batch.sub")}</div>
         {!started && !rpMsg?.err && (
           <div className={`switch ${wantRp ? "on" : ""}`} onClick={() => setWantRp(!wantRp)}>
-            <i /> Criar ponto de restauração antes (recomendado)
+            <i /> {t("un.wantRp")}
           </div>
         )}
         {rpMsg && <div className={`note ${rpMsg.err ? "err" : ""}`}>{rpMsg.text}</div>}
@@ -79,14 +79,14 @@ export default function BatchDialog({ apps, onClose }: { apps: App[]; onClose: (
             <span className="why">{r.detail}</span>
           </div>
         ))}
-        {!started && !rpMsg?.err && <button className="btn danger" onClick={() => start()}>Desinstalar todos</button>}
+        {!started && !rpMsg?.err && <button className="btn danger" onClick={() => start()}>{t("batch.all")}</button>}
         {!started && rpMsg?.err && (
           <div className="actions" style={{ flexDirection: "column" }}>
-            <button className="btn danger" onClick={() => start(true)}>Continuar sem ponto</button>
-            <button className="btn ghost" onClick={onClose}>Cancelar</button>
+            <button className="btn danger" onClick={() => start(true)}>{t("un.continueNoRp")}</button>
+            <button className="btn ghost" onClick={onClose}>{t("common.cancel")}</button>
           </div>
         )}
-        {done && <button className="btn" onClick={onClose}>Fechar</button>}
+        {done && <button className="btn" onClick={onClose}>{t("common.close")}</button>}
       </div>
     </div>
   );

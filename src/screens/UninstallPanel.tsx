@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, X, ShieldCheck, FolderOpen, KeyRound, FileText, ListX, History as HistoryIcon } from "lucide-react";
 import { api, type App, type Leftover, type RestorePoint } from "../api";
 import { groupLeftovers, setGroup, type GroupKey } from "../leftovers";
-import { bytes, date, dateTime } from "../format";
 import { AppIcon } from "./AppIcon";
+import { useI18n } from "../I18nProvider";
+import { reasonText } from "../backendText";
 
 type Step = "prepare" | "restore" | "rpfail" | "running" | "scanning" | "review" | "removing" | "done" | "still";
 
 const stepIndex: Record<Step, number> = { prepare: 0, restore: 0, rpfail: 0, running: 1, still: 1, scanning: 2, review: 2, removing: 2, done: 3 };
-const stepLabel = ["Preparar", "Desinstalador do programa", "Revisar sobras", "Concluído"];
+const stepLabel = ["un.step.prepare", "un.step.run", "un.step.review", "un.step.done"] as const;
 
 function confClass(c: number) {
   return c >= 75 ? "conf-hi" : c >= 40 ? "conf-mid" : "conf-lo";
@@ -22,19 +23,15 @@ function KindIcon({ kind }: { kind: Leftover["kind"] }) {
   return <KeyRound {...p} />;
 }
 
-const groupLabel: Record<GroupKey, string> = { registry: "Registro", files: "Pastas e arquivos" };
-
-const when = (iso?: string | null) => (iso ? dateTime(iso) : "—");
+const groupLabel: Record<GroupKey, "un.group.registry" | "un.group.files"> = { registry: "un.group.registry", files: "un.group.files" };
 
 function RestoreNote({ rp }: { rp: RestorePoint }) {
+  const { t, fmt } = useI18n();
+  const when = rp.date ? fmt.dateTime(rp.date) : "—";
   return (
     <div className="note ok-note" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
       <HistoryIcon size={14} style={{ flex: "none", marginTop: 2 }} />
-      <span>
-        {rp.status === "created"
-          ? `Ponto de restauração criado em ${when(rp.date)}.`
-          : `Já existe um ponto de restauração de ${when(rp.date)}. O Windows cria no máximo um por dia, então ele vale para esta desinstalação.`}
-      </span>
+      <span>{t(rp.status === "created" ? "un.rpCreated" : "un.rpExists", { date: when })}</span>
     </div>
   );
 }
@@ -42,6 +39,8 @@ function RestoreNote({ rp }: { rp: RestorePoint }) {
 export default function UninstallPanel({ app, icon, onClose, onFinished }: {
   app: App; icon?: string; onClose: () => void; onFinished: () => void;
 }) {
+  const { t, lang, fmt } = useI18n();
+  const { bytes, date } = fmt;
   const [step, setStep] = useState<Step>("prepare");
   const [silent, setSilent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,14 +104,14 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
           <AppIcon name={app.name} src={icon} big />
           <div>
             <div style={{ fontWeight: 600, fontSize: 16, lineHeight: 1.3 }}>{app.name}</div>
-            <div className="pub">{[app.version && `Versão ${app.version}`, app.sizeBytes ? bytes(app.sizeBytes) : null].filter(Boolean).join(" · ")}</div>
+            <div className="pub">{[app.version && t("un.version", { v: app.version }), app.sizeBytes ? bytes(app.sizeBytes) : null].filter(Boolean).join(" · ")}</div>
           </div>
         </div>
-        <button className="btn ghost" style={{ padding: 6, border: 0 }} onClick={onClose} title="Fechar"><X size={16} /></button>
+        <button className="btn ghost" style={{ padding: 6, border: 0 }} onClick={onClose} title={t("common.close")}><X size={16} /></button>
       </div>
 
       <div>
-        <div className="lbl" style={{ marginBottom: 8 }}>Passo {stepIndex[step] + 1} de 4 · {stepLabel[stepIndex[step]]}</div>
+        <div className="lbl" style={{ marginBottom: 8 }}>{t("un.stepOf", { n: stepIndex[step] + 1, label: t(stepLabel[stepIndex[step]]) })}</div>
         <div className="steps">{[0, 1, 2, 3].map((i) => <div key={i} className={i <= stepIndex[step] ? "d" : ""} />)}</div>
       </div>
 
@@ -121,26 +120,24 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
       {step === "prepare" && (
         <>
           <div className="kv">
-            <span>Editor</span><span>{app.publisher || "—"}</span>
-            <span>Instalado em</span><span>{date(app.installDate)}</span>
-            <span>Tipo</span><span>{app.kind === "store" ? "Microsoft Store" : "Win32"}</span>
-            {app.installLocation && <><span>Pasta</span><span className="mono">{app.installLocation}</span></>}
+            <span>{t("un.publisher")}</span><span>{app.publisher || "—"}</span>
+            <span>{t("un.installedOn")}</span><span>{date(app.installDate)}</span>
+            <span>{t("un.kind")}</span><span>{app.kind === "store" ? t("un.store") : "Win32"}</span>
+            {app.installLocation && <><span>{t("un.folder")}</span><span className="mono">{app.installLocation}</span></>}
           </div>
           <div className={`switch ${wantRp ? "on" : ""}`} onClick={() => setWantRp(!wantRp)}>
-            <i /> Criar ponto de restauração antes (recomendado)
+            <i /> {t("un.wantRp")}
           </div>
           {app.kind === "win32" && (
             <div className={`switch ${silent ? "on" : ""}`} onClick={() => setSilent(!silent)}>
-              <i /> Modo silencioso (sem as telas do desinstalador)
+              <i /> {t("un.silent")}
             </div>
           )}
-          <div className="note">
-            Primeiro roda o desinstalador do próprio programa. Depois o Unistaller procura arquivos, pastas e chaves do registro que ficaram para trás.
-          </div>
+          <div className="note">{t("un.howItWorks")}</div>
           <div className="actions" style={{ flexDirection: "column" }}>
-            <button className="btn danger" onClick={uninstall}>Desinstalar</button>
+            <button className="btn danger" onClick={uninstall}>{t("un.uninstall")}</button>
             {app.kind === "win32" && (
-              <button className="btn ghost" onClick={scan} title="Para programas cujo desinstalador não funciona">Só procurar sobras (remoção forçada)</button>
+              <button className="btn ghost" onClick={scan} title={t("un.forceHint")}>{t("un.force")}</button>
             )}
           </div>
         </>
@@ -150,10 +147,10 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
 
       {step === "rpfail" && (
         <>
-          <div className="note warn">Sem o ponto de restauração, não dá para voltar o Windows a como estava antes. As sobras removidas continuam indo para a quarentena.</div>
+          <div className="note warn">{t("un.rpFailNote")}</div>
           <div className="actions" style={{ flexDirection: "column" }}>
-            <button className="btn danger" onClick={runUninstaller}>Continuar sem ponto</button>
-            <button className="btn ghost" onClick={() => { setError(null); setStep("prepare"); }}>Cancelar</button>
+            <button className="btn danger" onClick={runUninstaller}>{t("un.continueNoRp")}</button>
+            <button className="btn ghost" onClick={() => { setError(null); setStep("prepare"); }}>{t("common.cancel")}</button>
           </div>
         </>
       )}
@@ -161,19 +158,19 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
       {(step === "restore" || step === "running" || step === "scanning" || step === "removing") && (
         <div className="empty" style={{ padding: "40px 0" }}>
           <div className="spin" />
-          {step === "restore" && <>Criando ponto de restauração…<div className="sub" style={{ fontSize: 12 }}>Pode levar um minuto.</div></>}
-          {step === "running" && <>Aguardando o desinstalador terminar…<div className="sub" style={{ fontSize: 12 }}>Se abrir uma janela do programa, siga os passos dela.</div></>}
-          {step === "scanning" && "Procurando sobras…"}
-          {step === "removing" && "Movendo para a quarentena…"}
+          {step === "restore" && <>{t("un.creatingRp")}<div className="sub" style={{ fontSize: 12 }}>{t("un.mayTakeMinute")}</div></>}
+          {step === "running" && <>{t("un.waiting")}<div className="sub" style={{ fontSize: 12 }}>{t("un.followWindow")}</div></>}
+          {step === "scanning" && t("un.scanning")}
+          {step === "removing" && t("un.removing")}
         </div>
       )}
 
       {step === "still" && (
         <>
-          <div className="note warn">O programa ainda aparece como instalado. Talvez o desinstalador tenha sido cancelado ou precise reiniciar o PC.</div>
+          <div className="note warn">{t("un.stillNote")}</div>
           <div className="actions" style={{ flexDirection: "column" }}>
-            <button className="btn" onClick={uninstall}>Tentar de novo</button>
-            <button className="btn ghost" onClick={scan}>Procurar sobras mesmo assim</button>
+            <button className="btn" onClick={uninstall}>{t("un.retry")}</button>
+            <button className="btn ghost" onClick={scan}>{t("un.scanAnyway")}</button>
           </div>
         </>
       )}
@@ -181,26 +178,26 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
       {step === "review" && (
         <>
           <div className="lbl">
-            {items.length === 0 ? "Nenhuma sobra encontrada" : `${items.length} sobras encontradas · ${bytes(items.reduce((s, i) => s + i.sizeBytes, 0))}`}
+            {items.length === 0 ? t("un.noLeftovers") : t("un.found", { n: items.length, size: bytes(items.reduce((s, i) => s + i.sizeBytes, 0)) })}
           </div>
           {groups.map((g) => (
             <div className="lgroup" key={g.key}>
               <div className="lghead">
                 {g.key === "registry" ? <KeyRound size={15} /> : <FolderOpen size={15} />}
-                <b>{groupLabel[g.key]}</b>
-                <span className="why">{g.selected} de {g.items.length} marcados{g.bytes > 0 ? ` · ${bytes(g.bytes)}` : ""}</span>
+                <b>{t(groupLabel[g.key])}</b>
+                <span className="why">{t("un.groupChecked", { a: g.selected, b: g.items.length })}{g.bytes > 0 ? ` · ${bytes(g.bytes)}` : ""}</span>
                 <span style={{ flex: 1 }} />
                 <button className="flink" onClick={() => setItems((xs) => setGroup(xs, g.key, g.selected < g.items.length, showAll))}>
-                  {g.selected < g.items.length ? "Marcar todos" : "Desmarcar todos"}
+                  {t(g.selected < g.items.length ? "un.checkAll" : "un.uncheckAll")}
                 </button>
               </div>
               {g.items.map((l) => (
                 <div className="left" key={l.id} onClick={() => toggle(l.id)}>
-                  <button className={`cb ${l.selected ? "on" : ""}`} aria-label="Selecionar">{l.selected && <Check size={12} strokeWidth={3} />}</button>
+                  <button className={`cb ${l.selected ? "on" : ""}`} aria-label={t("un.select")}>{l.selected && <Check size={12} strokeWidth={3} />}</button>
                   <KindIcon kind={l.kind} />
                   <div style={{ minWidth: 0 }}>
                     <div className="path">{l.path}{l.valueName ? ` → ${l.valueName}` : ""}</div>
-                    <div className="why">{l.reasons.join(" · ")}{l.sizeBytes > 0 ? ` · ${bytes(l.sizeBytes)}` : ""}</div>
+                    <div className="why">{l.reasons.map((r) => reasonText(lang, r)).join(" · ")}{l.sizeBytes > 0 ? ` · ${bytes(l.sizeBytes)}` : ""}</div>
                   </div>
                   <span className={`conf ${confClass(l.confidence)}`}>{l.confidence}%</span>
                 </div>
@@ -208,24 +205,24 @@ export default function UninstallPanel({ app, icon, onClose, onFinished }: {
             </div>
           ))}
           {items.length > visibleCount && (
-            <button className="btn ghost" onClick={() => setShowAll(true)}>Mostrar mais {items.length - visibleCount} com baixa confiança</button>
+            <button className="btn ghost" onClick={() => setShowAll(true)}>{t("un.showMore", { n: items.length - visibleCount })}</button>
           )}
           <div className="actions">
-            <button className="btn" onClick={() => { setStep("done"); onFinished(); }}>Pular</button>
+            <button className="btn" onClick={() => { setStep("done"); onFinished(); }}>{t("un.skip")}</button>
             <button className="btn danger" disabled={chosen.length === 0} onClick={remove}>
-              Remover {chosen.length} {chosen.length === 1 ? "item" : "itens"}
+              {t(chosen.length === 1 ? "un.removeOne" : "un.removeMany", { n: chosen.length })}
             </button>
           </div>
-          <div className="why" style={{ textAlign: "center" }}>Tudo vai para a quarentena e pode ser desfeito no Histórico.</div>
+          <div className="why" style={{ textAlign: "center" }}>{t("un.quarantineNote")}</div>
         </>
       )}
 
       {step === "done" && (
         <div className="big-ok">
           <ShieldCheck size={40} color="var(--ok)" />
-          <b>Pronto</b>
-          <div className="sub">{freed > 0 ? `${bytes(freed)} de sobras foram para a quarentena.` : `${app.name} foi removido.`}</div>
-          <button className="btn" style={{ marginTop: 12 }} onClick={onClose}>Fechar</button>
+          <b>{t("un.done")}</b>
+          <div className="sub">{freed > 0 ? t("un.freed", { size: bytes(freed) }) : t("un.removed", { name: app.name })}</div>
+          <button className="btn" style={{ marginTop: 12 }} onClick={onClose}>{t("common.close")}</button>
         </div>
       )}
     </section>

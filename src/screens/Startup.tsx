@@ -3,6 +3,7 @@ import { FolderOpen, Copy, Search, Power, AlertTriangle, ShieldAlert, RefreshCw,
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { api, type StartupItem } from "../api";
 import { PageHeader, Empty, Loading } from "../components";
+import { useI18n, type I18n } from "../I18nProvider";
 
 type Tab = "all" | "registry" | "folder";
 
@@ -28,16 +29,16 @@ const css = `
 .st-cmd{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
 .st-src{font-size:12px;color:var(--muted);white-space:nowrap}
 .st-src code{font-family:var(--mono);font-size:11px;color:var(--faint);margin-left:4px}
-.st-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 10px;border-radius:12px;white-space:nowrap;background:rgba(230,180,80,.14);color:var(--warn);margin-left:8px}
+.st-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 10px;border-radius:12px;white-space:nowrap;background:var(--warn-soft);color:var(--warn);margin-left:8px}
 .st-tg{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);background:none;border:0;padding:0}
 .st-tg:disabled{cursor:default;opacity:.6}
 .st-sw{width:38px;height:20px;border-radius:10px;border:1.5px solid var(--faint);position:relative;flex:none;transition:background .15s}
 .st-sw::after{content:"";position:absolute;top:3px;left:3px;width:11px;height:11px;border-radius:50%;background:var(--muted);transition:left .15s}
 .st-sw.on{background:var(--accent);border-color:var(--accent)}
-.st-sw.on::after{left:21px;background:#fff}
+.st-sw.on::after{left:21px;background:var(--on-accent)}
 .st-more{color:var(--faint);background:none;border:0;border-radius:6px;padding:2px 4px;display:grid;place-items:center}
 .st-more:hover,tr.sel .st-more{color:var(--text);background:var(--surface-2)}
-.st-menu{position:fixed;width:272px;background:rgba(30,31,40,.96);backdrop-filter:blur(30px) saturate(140%);border:1px solid #33354a;border-radius:8px;padding:5px;box-shadow:0 16px 40px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.4);z-index:20}
+.st-menu{position:fixed;width:272px;background:var(--menu-bg);backdrop-filter:blur(30px) saturate(140%);border:1px solid var(--line-strong);border-radius:8px;padding:5px;box-shadow:0 16px 40px var(--shadow),0 2px 6px var(--shadow);z-index:20}
 .st-mhead{padding:6px 10px;font-size:11px;color:var(--faint);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-mi{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;font-size:13px;width:100%;background:none;border:0;text-align:left}
 .st-mi:hover{background:var(--surface-2)}
@@ -55,12 +56,12 @@ function colorFor(name: string) {
 const isFolder = (i: StartupItem) => i.id.startsWith("userfolder|") || i.id.startsWith("commonfolder|");
 
 /** Short origin like the design: "Registro HKCU\…\Run" or "Pasta Inicializar". */
-function origin(i: StartupItem) {
+function origin(t: I18n["t"], i: StartupItem) {
   const p = i.id.slice(0, i.id.indexOf("|"));
-  if (p === "hkcu") return <>Registro <code>HKCU\…\Run</code></>;
-  if (p === "hklm") return <>Registro <code>HKLM\…\Run</code></>;
-  if (p === "hklm32") return <>Registro <code>HKLM\…\WOW6432Node\…\Run</code></>;
-  return <>Pasta Inicializar <code>{p === "commonfolder" ? "todos" : "usuário"}</code></>;
+  if (p === "hkcu") return <>{t("startup.registry")} <code>HKCU\…\Run</code></>;
+  if (p === "hklm") return <>{t("startup.registry")} <code>HKLM\…\Run</code></>;
+  if (p === "hklm32") return <>{t("startup.registry")} <code>HKLM\…\WOW6432Node\…\Run</code></>;
+  return <>{t("startup.folder")} <code>{t(p === "commonfolder" ? "startup.folderAll" : "startup.folderUser")}</code></>;
 }
 
 /** Executable path out of a command line, for "Abrir local do arquivo". */
@@ -75,6 +76,7 @@ function exeOf(command: string): string {
 }
 
 export default function Startup() {
+  const { t } = useI18n();
   const [items, setItems] = useState<StartupItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("all");
@@ -136,55 +138,58 @@ export default function Startup() {
     setMenu({ item, x: Math.max(8, r.right - 272), y: Math.min(r.bottom + 4, window.innerHeight - 200) });
   }
 
-  if (!items) return <div className="page"><style>{css}</style><Loading text="Lendo o que inicia com o Windows…" /></div>;
+  if (!items) return <div className="page"><style>{css}</style><Loading text={t("startup.reading")} /></div>;
+
+  const missingNames = missing.slice(0, 3).map((i) => i.name).join(", ") + (missing.length > 3 ? "…" : "");
 
   return (
     <div className="page">
       <style>{css}</style>
       <PageHeader
-        title="Inicialização"
-        subtitle="O que abre sozinho quando o Windows liga. Desativar não desinstala nada."
+        title={t("startup.title")}
+        subtitle={t("startup.sub")}
         stats={[
-          { value: `${enabled} / ${all.length}`, label: "ativos" },
-          { value: missing.length, label: "arquivo não encontrado", accent: missing.length > 0 },
+          { value: `${enabled} / ${all.length}`, label: t("startup.active") },
+          { value: missing.length, label: t("startup.missing"), accent: missing.length > 0 },
         ]}
       >
-        <button className="btn ghost" onClick={() => { setItems(null); load(); }} title="Atualizar lista" aria-label="Atualizar lista">
+        <button className="btn ghost" onClick={() => { setItems(null); load(); }} title={t("startup.refresh")} aria-label={t("startup.refresh")}>
           <RefreshCw size={15} />
         </button>
       </PageHeader>
 
       {lockedMachine && (
         <div className="banner"><ShieldAlert size={16} style={{ color: "var(--warn)" }} />
-          Itens de todos os usuários só podem ser alterados com o Unistaller aberto como administrador.
+          {t("startup.lockedMachine")}
         </div>
       )}
       {missing.length > 0 && (
         <div className="banner"><AlertTriangle size={16} style={{ color: "var(--warn)" }} />
-          {missing.length === 1 ? "1 item aponta" : `${missing.length} itens apontam`} para um arquivo que não existe mais:{" "}
-          {missing.slice(0, 3).map((i) => i.name).join(", ")}{missing.length > 3 ? "…" : ""}. Pode desativá-los sem medo.
+          {missing.length === 1
+            ? t("startup.missingOne", { names: missingNames })
+            : t("startup.missingMany", { n: missing.length, names: missingNames })}
         </div>
       )}
       {error && <div className="banner" style={{ background: "var(--danger-soft)" }}>{error}</div>}
 
       <div className="st-tools">
         <div className="st-tabs">
-          {([["all", "Todos"], ["registry", "Registro"], ["folder", "Pasta Inicializar"]] as const).map(([id, label]) => (
+          {(["all", "registry", "folder"] as const).map((id) => (
             <button key={id} className={`st-tab ${tab === id ? "on" : ""}`} onClick={() => setTab(id)}>
-              {label}<span className="n num">{counts[id]}</span>
+              {t(`startup.tab.${id}`)}<span className="n num">{counts[id]}</span>
             </button>
           ))}
         </div>
         <label className="st-search"><Search size={14} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar item ou caminho…" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("startup.search")} />
         </label>
       </div>
 
       {shown.length === 0 ? (
-        <Empty title={all.length === 0 ? "Nada inicia com o Windows" : "Nenhum item encontrado"} />
+        <Empty title={t(all.length === 0 ? "startup.emptyAll" : "startup.emptySearch")} />
       ) : (
         <table className="st-table">
-          <thead><tr><th>Item</th><th>Origem</th><th>Status</th><th style={{ width: 36 }} /></tr></thead>
+          <thead><tr><th>{t("startup.col.item")}</th><th>{t("startup.col.origin")}</th><th>{t("startup.col.status")}</th><th style={{ width: 36 }} /></tr></thead>
           <tbody>
             {shown.map((i) => {
               const locked = i.scope === "machine" && !admin;
@@ -194,22 +199,22 @@ export default function Startup() {
                     <div className="st-app">
                       <div className="st-ico" style={{ background: colorFor(i.name) }}>{i.name.charAt(0).toUpperCase()}</div>
                       <div style={{ minWidth: 0 }}>
-                        <div className="st-name">{i.name}{!i.targetExists && <span className="st-pill">Arquivo não encontrado</span>}</div>
+                        <div className="st-name">{i.name}{!i.targetExists && <span className="st-pill">{t("startup.fileMissing")}</span>}</div>
                         <div className="st-cmd" title={i.command}>{i.command}</div>
                         {rowError[i.id] && <div className="st-err">{rowError[i.id]}</div>}
                       </div>
                     </div>
                   </td>
-                  <td className="st-src" title={i.location}>{origin(i)}</td>
+                  <td className="st-src" title={i.location}>{origin(t, i)}</td>
                   <td>
                     <button className="st-tg" disabled={busy.has(i.id) || locked} onClick={() => toggle(i, !i.enabled)}
-                      role="switch" aria-checked={i.enabled} aria-label={`${i.enabled ? "Desativar" : "Ativar"} ${i.name}`}
-                      title={locked ? "Precisa de administrador" : undefined}>
-                      <span className={`st-sw ${i.enabled ? "on" : ""}`} />{i.enabled ? "Ativado" : "Desativado"}
+                      role="switch" aria-checked={i.enabled} aria-label={t(i.enabled ? "startup.disable" : "startup.enable", { name: i.name })}
+                      title={locked ? t("common.needsAdmin") : undefined}>
+                      <span className={`st-sw ${i.enabled ? "on" : ""}`} />{t(i.enabled ? "startup.enabled" : "startup.disabled")}
                     </button>
                   </td>
                   <td style={{ textAlign: "right" }}>
-                    <button className="st-more" aria-label={`Mais ações para ${i.name}`} onClick={(e) => openMenu(i, e.currentTarget)}>
+                    <button className="st-more" aria-label={t("startup.more", { name: i.name })} onClick={(e) => openMenu(i, e.currentTarget)}>
                       <MoreHorizontal size={16} />
                     </button>
                   </td>
@@ -224,18 +229,18 @@ export default function Startup() {
         <div className="st-menu" ref={menuRef} style={{ left: menu.x, top: menu.y }} role="menu">
           <div className="st-mhead" title={menu.item.command}>{exeOf(menu.item.command)}</div>
           <button className="st-mi" role="menuitem" onClick={() => { revealItemInDir(exeOf(menu.item.command)).catch(() => {}); setMenu(null); }}>
-            <FolderOpen size={16} />Abrir local do arquivo
+            <FolderOpen size={16} />{t("startup.openLocation")}
           </button>
           <button className="st-mi" role="menuitem" disabled={menu.item.scope === "machine" && !admin}
             onClick={() => toggle(menu.item, !menu.item.enabled)}>
-            <Power size={16} />{menu.item.enabled ? "Desativar na inicialização" : "Ativar na inicialização"}
+            <Power size={16} />{t(menu.item.enabled ? "startup.disableBoot" : "startup.enableBoot")}
           </button>
           <button className="st-mi" role="menuitem" onClick={() => { navigator.clipboard.writeText(menu.item.command).catch(() => {}); setMenu(null); }}>
-            <Copy size={16} />Copiar comando
+            <Copy size={16} />{t("startup.copy")}
           </button>
           <button className="st-mi" role="menuitem"
-            onClick={() => { openUrl(`https://www.google.com/search?q=${encodeURIComponent(`${menu.item.name} inicialização windows`)}`).catch(() => {}); setMenu(null); }}>
-            <Search size={16} />Pesquisar na web
+            onClick={() => { openUrl(`https://www.google.com/search?q=${encodeURIComponent(t("startup.webQuery", { name: menu.item.name }))}`).catch(() => {}); setMenu(null); }}>
+            <Search size={16} />{t("startup.searchWeb")}
           </button>
         </div>
       )}

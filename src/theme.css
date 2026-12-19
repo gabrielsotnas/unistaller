@@ -1,11 +1,36 @@
 /* Unistaller design tokens — see docs/superpowers/specs/2026-12-18-unistaller-v1-design.md */
+/* Themes: docs/superpowers/specs/2026-12-18-temas-idioma-design.md (tokens from the Open Design sheet in docs/design/temas). */
 :root {
+  --r-control: 8px; --r-panel: 12px;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  /* Derived from the theme tokens, so every theme gets them. */
+  --line-strong: color-mix(in srgb, var(--line) 70%, var(--text) 30%);
+  --row-tint: color-mix(in srgb, var(--text) 2%, transparent);
+  --warn-soft: color-mix(in srgb, var(--warn) 14%, transparent);
+  --menu-bg: color-mix(in srgb, var(--surface-2) 96%, transparent);
+}
+:root, [data-theme="grafite"] {
   --bg: #0b0c10; --chrome: #0e0f13; --surface: #15161c; --surface-2: #1b1d25; --line: #262833;
   --text: #ecedf2; --muted: #9a9cab; --faint: #6b6d7c;
   --accent: #8b5cf6; --accent-hover: #9d74f8; --accent-soft: rgba(139, 92, 246, .14); --accent-ink: #fff;
-  --danger: #f0575c; --danger-soft: rgba(240, 87, 92, .14); --ok: #46c487; --warn: #e6b450;
-  --r-control: 8px; --r-panel: 12px;
-  --mono: "Cascadia Mono", Consolas, monospace;
+  --danger: #f0575c; --danger-soft: rgba(240, 87, 92, .14); --danger-ink: #fff; --ok: #46c487; --warn: #e6b450;
+  --logo-end: #3b2470; --overlay: rgba(5, 6, 10, .64); --on-accent: #fff; --shadow: rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+[data-theme="claro"] {
+  --bg: #fafbfc; --chrome: #f1f2f6; --surface: #ffffff; --surface-2: #f4f5f8; --line: #e2e4ea;
+  --text: #15171e; --muted: #565b6a; --faint: #8b90a0;
+  --accent: #4f46e5; --accent-hover: #4338ca; --accent-soft: rgba(79, 70, 229, .10); --accent-ink: #fff;
+  --danger: #c4303a; --danger-soft: rgba(196, 48, 58, .10); --danger-ink: #fff; --ok: #127a48; --warn: #8f5b00;
+  --logo-end: #2e2a8a; --overlay: rgba(20, 22, 30, .32); --on-accent: #fff; --shadow: rgba(20, 22, 30, .18);
+  color-scheme: light;
+}
+[data-theme="oceano"] {
+  --bg: #060b14; --chrome: #08101b; --surface: #0d1726; --surface-2: #122036; --line: #1d2d45;
+  --text: #e4edf7; --muted: #8fa3bc; --faint: #5d7390;
+  --accent: #22c3c9; --accent-hover: #45d3d8; --accent-soft: rgba(34, 195, 201, .14); --accent-ink: #04181c;
+  --danger: #ff6b78; --danger-soft: rgba(255, 107, 120, .14); --danger-ink: #2a0509; --ok: #3ddc97; --warn: #f2c14e;
+  --logo-end: #0b4a6e; --overlay: rgba(2, 6, 14, .66); --on-accent: #04181c; --shadow: rgba(0, 0, 0, .55);
   color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -26,7 +51,7 @@ input { font: inherit; color: inherit; }
 .shell { display: flex; height: 100%; }
 .side { width: 224px; flex: none; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 20px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
-.logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), #3b2470); box-shadow: 0 0 18px var(--accent-soft); }
+.logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--logo-end)); box-shadow: 0 0 18px var(--accent-soft); }
 .nav { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: var(--r-control); color: var(--muted); background: none; border: 0; text-align: left; position: relative; transition: background .15s, color .15s; }
 .nav:hover { background: var(--surface); color: var(--text); }
 .nav.on { background: var(--surface); color: var(--text); }
@@ -53,7 +78,7 @@ h1 { font: 600 24px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; let
 .btn:hover { filter: brightness(1.15); }
 .btn:disabled { opacity: .45; cursor: default; filter: none; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-.btn.danger { background: var(--danger); color: #fff; border-color: transparent; }
+.btn.danger { background: var(--danger); color: var(--danger-ink); border-color: transparent; }
 .btn.ghost { background: none; }
 .chip { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; background: none; }
 .chip.on { background: var(--accent-soft); border-color: transparent; color: var(--accent); }

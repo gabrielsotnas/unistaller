@@ -2,19 +2,20 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Folder, Globe, Download, Trash2, Image, FileText, Boxes, ChevronDown, ChevronUp, RotateCw, Check, X } from "lucide-react";
 import { api, type CleanRule, type CleanResult } from "../api";
 import { Loading, Empty } from "../components";
-import { bytes } from "../format";
+import { useI18n } from "../I18nProvider";
+import { noteText, ruleText } from "../backendText";
 
-const nf = new Intl.NumberFormat("pt-BR");
+type GroupId = "temp" | "update" | "browsers" | "recycle" | "caches" | "logs" | "apps";
 
-/** How the engine's rules are grouped on screen, in display order. */
-const GROUPS: { id: string; name: string; desc: string; legend: string; color: string; icon: ReactNode; rules: string[] }[] = [
-  { id: "temp", name: "Arquivos temporários", desc: "Usuário + Windows, com mais de 1 dia", legend: "Temporários", color: "#8b5cf6", icon: <Folder />, rules: ["user_temp", "windows_temp"] },
-  { id: "update", name: "Cache do Windows Update", desc: "Pacotes já instalados e Otimização de Entrega", legend: "Windows Update", color: "#a78bfa", icon: <Download />, rules: ["windows_update", "delivery_optimization"] },
-  { id: "browsers", name: "Cache de navegadores", desc: "Senhas, histórico e cookies não são tocados", legend: "Navegadores", color: "#6366f1", icon: <Globe />, rules: ["chrome", "edge", "brave", "opera", "firefox"] },
-  { id: "recycle", name: "Lixeira", desc: "Arquivos que você já excluiu", legend: "Lixeira", color: "#c4b5fd", icon: <Trash2 />, rules: ["recycle_bin"] },
-  { id: "caches", name: "Miniaturas e caches do Windows", desc: "Miniaturas, internet e shaders da placa de vídeo", legend: "Miniaturas e caches", color: "#7c7f9a", icon: <Image />, rules: ["thumbnails", "inet_cache", "gpu_shaders"] },
-  { id: "logs", name: "Logs do sistema", desc: "Logs, relatórios de erro e despejos de memória", legend: "Logs do sistema", color: "#4b4e63", icon: <FileText />, rules: ["windows_logs", "error_reports", "crash_dumps"] },
-  { id: "apps", name: "Cache de aplicativos", desc: "Discord, Steam e outros", legend: "Aplicativos", color: "#5b5f7a", icon: <Boxes />, rules: ["discord", "steam"] },
+/** How the engine's rules are grouped on screen, in display order. Colors follow the theme's accent. */
+const GROUPS: { id: GroupId | "other"; color: string; icon: ReactNode; rules: string[] }[] = [
+  { id: "temp", color: "var(--accent)", icon: <Folder />, rules: ["user_temp", "windows_temp"] },
+  { id: "update", color: "color-mix(in srgb, var(--accent) 60%, var(--text))", icon: <Download />, rules: ["windows_update", "delivery_optimization"] },
+  { id: "browsers", color: "color-mix(in srgb, var(--accent) 65%, var(--bg))", icon: <Globe />, rules: ["chrome", "edge", "brave", "opera", "firefox"] },
+  { id: "recycle", color: "color-mix(in srgb, var(--accent) 35%, var(--text))", icon: <Trash2 />, rules: ["recycle_bin"] },
+  { id: "caches", color: "var(--faint)", icon: <Image />, rules: ["thumbnails", "inet_cache", "gpu_shaders"] },
+  { id: "logs", color: "color-mix(in srgb, var(--faint) 60%, var(--bg))", icon: <FileText />, rules: ["windows_logs", "error_reports", "crash_dumps"] },
+  { id: "apps", color: "color-mix(in srgb, var(--faint) 75%, var(--accent))", icon: <Boxes />, rules: ["discord", "steam"] },
 ];
 
 /** Left out of "Recomendado": things the person may still want back. */
@@ -26,7 +27,7 @@ function groupRules(rules: CleanRule[]): Group[] {
   const known = new Set(GROUPS.flatMap((g) => g.rules));
   const out: Group[] = GROUPS.map((g) => ({ ...g, items: g.rules.map((id) => rules.find((r) => r.id === id)).filter((r): r is CleanRule => !!r) }));
   const others = rules.filter((r) => !known.has(r.id));
-  if (others.length) out.push({ id: "other", name: "Outros", desc: "", legend: "Outros", color: "#3a3c4d", icon: <Folder />, rules: others.map((r) => r.id), items: others });
+  if (others.length) out.push({ id: "other", color: "var(--line-strong)", icon: <Folder />, rules: others.map((r) => r.id), items: others });
   return out.filter((g) => g.items.length > 0);
 }
 
@@ -34,19 +35,20 @@ const browserOpen = (r: CleanRule) => !!r.note?.startsWith("Feche");
 const isRecommended = (r: CleanRule, admin: boolean) =>
   (admin || !r.requiresAdmin) && !NOT_RECOMMENDED.has(r.id) && !browserOpen(r) && r.sizeBytes > 0;
 
-function splitSize(n: number): [string, string] {
-  const [v, u] = bytes(n).split(" ");
-  return [v, u ?? ""];
-}
-
-function whenLabel(d: Date): string {
-  const t = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  return new Date().toDateString() === d.toDateString() ? `Hoje, ${t}` : `${d.toLocaleDateString("pt-BR")} ${t}`;
-}
-
 type Preset = "rec" | "all" | "none";
 
 export default function Cleaner() {
+  const { t, plural, lang, fmt } = useI18n();
+  const bytes = fmt.bytes;
+  const splitSize = (n: number): [string, string] => {
+    const [v, u] = bytes(n).split(" ");
+    return [v, u ?? ""];
+  };
+  const whenLabel = (d: Date) =>
+    new Date().toDateString() === d.toDateString() ? t("common.today", { time: fmt.time(d) }) : `${fmt.shortDate(d)} ${fmt.time(d)}`;
+  const gName = (g: Group) => t(`cleaner.g.${g.id}`);
+  const gDesc = (g: Group) => (g.id === "other" ? "" : t(`cleaner.g.${g.id}.desc`));
+  const gLegend = (g: Group) => t(`cleaner.g.${g.id}.legend`);
   const [rules, setRules] = useState<CleanRule[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -150,11 +152,11 @@ export default function Cleaner() {
       <style>{css}</style>
       <div className="page">
         <div className="head">
-          <div><h1>Limpeza</h1><div className="sub">Arquivos descartáveis acumulados pelo Windows e pelos apps.</div></div>
+          <div><h1>{t("cleaner.title")}</h1><div className="sub">{t("cleaner.sub")}</div></div>
           <div className="cl-tools">
             {(["rec", "all", "none"] as const).map((p) => (
               <button key={p} className={`chip ${preset === p ? "on" : ""}`} disabled={!rules} onClick={() => applyPreset(p)}>
-                {p === "rec" ? "Recomendado" : p === "all" ? "Tudo" : "Nada"}
+                {t(`cleaner.preset.${p}`)}
               </button>
             ))}
           </div>
@@ -163,22 +165,22 @@ export default function Cleaner() {
         {result && (
           <div className="banner">
             <Check size={16} color="var(--ok)" />
-            <span>
-              <b className="num">{bytes(result.freedBytes)}</b> liberados · <span className="num">{nf.format(result.removedFiles)}</span> arquivos removidos
-              {result.skippedFiles > 0 && <> · <span className="num">{nf.format(result.skippedFiles)}</span> em uso foram pulados</>}
+            <span className="num">
+              {t("cleaner.result", { size: bytes(result.freedBytes), files: fmt.num(result.removedFiles) })}
+              {result.skippedFiles > 0 && t("cleaner.resultSkipped", { n: fmt.num(result.skippedFiles) })}
             </span>
-            <button className="btn ghost cl-x" onClick={() => setResult(null)} aria-label="Fechar"><X size={14} /></button>
+            <button className="btn ghost cl-x" onClick={() => setResult(null)} aria-label={t("common.close")}><X size={14} /></button>
           </div>
         )}
 
         {error && <div className="banner cl-err">{error}</div>}
 
-        {!rules && scanning && <Loading text="Medindo o que pode ser limpo…" />}
-        {rules && rules.length === 0 && <Empty title="Nada para limpar" />}
+        {!rules && scanning && <Loading text={t("cleaner.measuring")} />}
+        {rules && rules.length === 0 && <Empty title={t("cleaner.nothing")} />}
 
         {rules && rules.length > 0 && (
           <div className="card cl-list">
-            <div className="cl-lh"><span style={{ width: 16 }} /><span>Categoria</span><span className="cl-cnt">Itens</span><span className="cl-sz">Tamanho</span><span style={{ width: 16 }} /></div>
+            <div className="cl-lh"><span style={{ width: 16 }} /><span>{t("cleaner.col.category")}</span><span className="cl-cnt">{t("cleaner.col.items")}</span><span className="cl-sz">{t("cleaner.col.size")}</span><span style={{ width: 16 }} /></div>
             {groups.map((g) => {
               const usableIds = g.items.filter(usable).map((r) => r.id);
               const on = usableIds.filter((id) => selected.has(id)).length;
@@ -195,20 +197,22 @@ export default function Cleaner() {
                     <Box state={state} disabled={disabled} onClick={() => toggle(usableIds, state !== "on")} />
                     <div className="cl-ico">{g.icon}</div>
                     <div className="cl-main">
-                      <div className="cl-nm"><span className="cl-dot" style={{ background: g.color }} />{g.name}{single && <Tags r={single} admin={admin} />}</div>
-                      <div className="cl-ds">{single?.description ?? g.desc}</div>
+                      <div className="cl-nm"><span className="cl-dot" style={{ background: g.color }} />{gName(g)}{single && <Tags r={single} admin={admin} />}</div>
+                      <div className="cl-ds">{single ? ruleText(lang, single).description : gDesc(g)}</div>
                     </div>
-                    <span className="cl-cnt num">{multi ? `${on} de ${g.items.length}` : `${nf.format(files)} ${g.id === "recycle" ? "itens" : "arquivos"}`}</span>
+                    <span className="cl-cnt num">{multi
+                      ? t("common.ofTotal", { a: on, b: g.items.length })
+                      : g.id === "recycle" ? plural(files, "common.item", "common.items") : plural(files, "common.file", "common.files")}</span>
                     <span className="cl-sz num">{bytes(size)}</span>
                     {multi ? (isOpen ? <ChevronUp className="cl-chev" /> : <ChevronDown className="cl-chev" />) : <span style={{ width: 16 }} />}
                   </div>
                   {isOpen && g.items.map((r) => {
                     const can = usable(r);
                     return (
-                      <div key={r.id} className={`cl-row sub ${can && !browserOpen(r) ? "" : "off"}`} title={r.description}>
+                      <div key={r.id} className={`cl-row sub ${can && !browserOpen(r) ? "" : "off"}`} title={ruleText(lang, r).description}>
                         <Box state={selected.has(r.id) ? "on" : ""} disabled={!can} onClick={() => toggle([r.id], !selected.has(r.id))} />
-                        <div className="cl-main"><span className="cl-nm">{r.name}<Tags r={r} admin={admin} /></span></div>
-                        <span className="cl-cnt num">{nf.format(r.files)}</span>
+                        <div className="cl-main"><span className="cl-nm">{ruleText(lang, r).name}<Tags r={r} admin={admin} /></span></div>
+                        <span className="cl-cnt num">{fmt.num(r.files)}</span>
                         <span className="cl-sz num">{bytes(r.sizeBytes)}</span>
                         <span style={{ width: 16 }} />
                       </div>
@@ -223,28 +227,28 @@ export default function Cleaner() {
 
       <section className="cl-panel">
         <div>
-          <div className="lbl">Espaço recuperável</div>
+          <div className="lbl">{t("cleaner.recoverable")}</div>
           <b className="cl-hero num">{heroNum}<small>{heroUnit}</small></b>
-          <div className="cl-ds">selecionados de <span className="num">{bytes(found)}</span> encontrados</div>
+          <div className="cl-ds num">{t("cleaner.selectedOf", { size: bytes(found) })}</div>
         </div>
 
         <div className="cl-scan">
-          <div><span>Última análise</span><b>{scanInfo ? whenLabel(scanInfo.at) : "—"}</b></div>
-          <div><span>Duração</span><b className="num">{scanInfo ? `${Math.max(1, Math.round(scanInfo.ms / 1000))} s` : "—"}</b></div>
-          <div><span>Arquivos</span><b className="num">{nf.format(chosenFiles)}</b></div>
-          <div><span>Disco C: depois</span><b className="num" style={{ color: "var(--ok)" }}>{freeC != null ? `${bytes(freeC + chosenBytes)} livres` : "—"}</b></div>
+          <div><span>{t("cleaner.lastScan")}</span><b>{scanInfo ? whenLabel(scanInfo.at) : "—"}</b></div>
+          <div><span>{t("cleaner.duration")}</span><b className="num">{scanInfo ? `${Math.max(1, Math.round(scanInfo.ms / 1000))} s` : "—"}</b></div>
+          <div><span>{t("cleaner.files")}</span><b className="num">{fmt.num(chosenFiles)}</b></div>
+          <div><span>{t("cleaner.diskAfter")}</span><b className="num" style={{ color: "var(--ok)" }}>{freeC != null ? t("common.free", { size: bytes(freeC + chosenBytes) }) : "—"}</b></div>
         </div>
 
         {dist.length > 0 && (
           <div>
-            <div className="lbl" style={{ marginBottom: 10 }}>Distribuição</div>
+            <div className="lbl" style={{ marginBottom: 10 }}>{t("cleaner.distribution")}</div>
             <div className="cl-stack">
               {dist.map(({ g, size }) => <i key={g.id} style={{ width: `${(size / chosenBytes) * 100}%`, background: g.color }} />)}
             </div>
             <div className="cl-legend">
               {dist.map(({ g, size }) => (
                 <div key={g.id} className="cl-lg">
-                  <span className="cl-dot" style={{ background: g.color }} />{g.legend}
+                  <span className="cl-dot" style={{ background: g.color }} />{gLegend(g)}
                   <span className="v num">{bytes(size)}</span>
                   <span className="p num">{Math.round((size / chosenBytes) * 100)}%</span>
                 </div>
@@ -255,15 +259,15 @@ export default function Cleaner() {
 
         <div className="cl-actions">
           <button className="btn" disabled={scanning || cleaning} onClick={() => { setResult(null); scan(true); }}>
-            {scanning ? <div className="spin" /> : <RotateCw size={15} />}Analisar novamente
+            {scanning ? <div className="spin" /> : <RotateCw size={15} />}{t("cleaner.rescan")}
           </button>
           <button className="btn danger" disabled={cleaning || scanning || chosen.length === 0} onClick={run}>
             {cleaning
-              ? <><div className="spin" />Limpando…</>
-              : <><Trash2 size={15} />{confirming ? `Confirmar: apagar ${bytes(chosenBytes)}` : `Limpar ${bytes(chosenBytes)} selecionados`}</>}
+              ? <><div className="spin" />{t("cleaner.cleaning")}</>
+              : <><Trash2 size={15} />{confirming ? t("cleaner.confirm", { size: bytes(chosenBytes) }) : t("cleaner.clean", { size: bytes(chosenBytes) })}</>}
           </button>
-          {confirming && <button className="btn ghost" onClick={() => setConfirming(false)}>Cancelar</button>}
-          <div className="cl-note">Arquivos em uso são ignorados. Não pode ser desfeito.</div>
+          {confirming && <button className="btn ghost" onClick={() => setConfirming(false)}>{t("common.cancel")}</button>}
+          <div className="cl-note">{t("cleaner.note")}</div>
         </div>
       </section>
     </>
@@ -283,11 +287,13 @@ function Box({ state, disabled, onClick }: { state: "" | "on" | "part"; disabled
 }
 
 function Tags({ r, admin }: { r: CleanRule; admin: boolean }) {
+  const { t, lang } = useI18n();
+  const note = r.note ? noteText(lang, r.note) : "";
   return (
     <>
-      {r.requiresAdmin && !admin && <span className="cl-warn">Precisa de administrador</span>}
-      {browserOpen(r) && <span className="cl-warn" title={r.note ?? ""}>{r.note!.includes("navegador") ? "Navegador aberto" : "App aberto"}</span>}
-      {r.note && !browserOpen(r) && <span className="cl-info" title={r.note}>Em uso</span>}
+      {r.requiresAdmin && !admin && <span className="cl-warn">{t("common.needsAdmin")}</span>}
+      {browserOpen(r) && <span className="cl-warn" title={note}>{r.note!.includes("navegador") ? t("cleaner.browserOpen") : t("cleaner.appOpen")}</span>}
+      {r.note && !browserOpen(r) && <span className="cl-info" title={note}>{t("cleaner.inUse")}</span>}
     </>
   );
 }
@@ -301,7 +307,7 @@ const css = `
 .cl-group + .cl-group { border-top: 1px solid var(--line); }
 .cl-row { display: flex; align-items: center; gap: 12px; padding: 8px 14px; }
 .cl-row.click { cursor: pointer; }
-.cl-row.sub { padding: 6px 14px 6px 46px; background: rgba(255,255,255,.012); border-top: 1px solid var(--line); }
+.cl-row.sub { padding: 6px 14px 6px 46px; background: var(--row-tint); border-top: 1px solid var(--line); }
 .cl-row.open { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
 .cl-row.sub .cl-nm { font-size: 13px; font-weight: 400; }
 .cl-row.sub .cl-sz { font-weight: 500; color: var(--muted); }
@@ -318,16 +324,16 @@ const css = `
 .cl-cb { width: 16px; height: 16px; padding: 0; border-radius: 4px; border: 1.5px solid var(--faint); background: none; flex: none; display: grid; place-items: center; }
 .cl-cb:disabled { opacity: .4; cursor: default; }
 .cl-cb.on, .cl-cb.part { background: var(--accent); border-color: var(--accent); }
-.cl-cb.on::after { content: ""; width: 8px; height: 4px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-1px) rotate(-45deg); }
-.cl-cb.part::after { content: ""; width: 8px; height: 2px; background: #fff; border-radius: 1px; }
-.cl-warn { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: rgba(230,180,80,.12); color: var(--warn); margin-left: 8px; font-weight: 500; white-space: nowrap; }
+.cl-cb.on::after { content: ""; width: 8px; height: 4px; border-left: 2px solid var(--on-accent); border-bottom: 2px solid var(--on-accent); transform: translateY(-1px) rotate(-45deg); }
+.cl-cb.part::after { content: ""; width: 8px; height: 2px; background: var(--on-accent); border-radius: 1px; }
+.cl-warn { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); margin-left: 8px; font-weight: 500; white-space: nowrap; }
 .cl-info { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--surface-2); color: var(--muted); margin-left: 8px; font-weight: 500; }
 .cl-err { background: var(--danger-soft); }
 .cl-x { margin-left: auto; padding: 4px; }
 .cl-panel { width: 340px; flex: none; border-left: 1px solid var(--line); padding: 24px 22px; display: flex; flex-direction: column; gap: 16px; background: linear-gradient(180deg, var(--accent-soft), transparent 200px); overflow: auto; }
 .cl-hero { display: block; font: 600 44px/1.05 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.03em; margin: 6px 0; }
 .cl-hero small { font-size: 22px; color: var(--muted); margin-left: 4px; }
-.cl-scan { background: rgba(21,22,28,.72); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 12px; }
+.cl-scan { background: color-mix(in srgb, var(--surface) 72%, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 12px; }
 .cl-scan span { color: var(--faint); display: block; }
 .cl-scan b { font-weight: 600; font-size: 13px; }
 .cl-stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; background: var(--surface-2); }
@@ -338,6 +344,6 @@ const css = `
 .cl-lg .p { width: 38px; text-align: right; color: var(--faint); font-size: 11.5px; }
 .cl-actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
 .cl-actions .btn { padding: 11px; width: 100%; }
-.cl-actions .btn.danger { box-shadow: 0 6px 18px rgba(240,87,92,.18); }
+.cl-actions .btn.danger { box-shadow: 0 6px 18px color-mix(in srgb, var(--danger) 18%, transparent); }
 .cl-note { font-size: 12px; color: var(--muted); text-align: center; }
 `;
