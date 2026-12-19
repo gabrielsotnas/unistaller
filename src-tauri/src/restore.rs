@@ -51,6 +51,12 @@ mod tests {
     }
 
     #[test]
+    fn description_drops_typographic_quotes_and_controls() {
+        // PowerShell closes single-quoted strings on ‘ ’ ‚ ‛ too.
+        assert_eq!(description("A\u{2018}B\u{2019}C\u{201A}D\u{201B}E\u{200B}F\nG"), "Unistaller: ABCDEFG");
+    }
+
+    #[test]
     fn description_truncates() {
         let d = description(&"a".repeat(200));
         assert_eq!(d.chars().count(), "Unistaller: ".len() + 64);

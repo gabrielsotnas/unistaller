@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, X, AlertTriangle } from "lucide-react";
 import { api, type App } from "../api";
-import { bytes } from "../format";
+import { bytes, dateTime } from "../format";
 
 type Row = { app: App; state: "wait" | "run" | "ok" | "still" | "err"; detail?: string };
 
@@ -28,7 +28,7 @@ export default function BatchDialog({ apps, onClose }: { apps: App[]; onClose: (
       setRpMsg({ text: "Criando ponto de restauração…" });
       try {
         const rp = await api.createRestorePoint(apps[0].id);
-        setRpMsg({ text: rp.status === "created" ? "Ponto de restauração criado." : "Já existe um ponto de restauração de hoje; ele vale para estas desinstalações." });
+        setRpMsg({ text: rp.status === "created" ? "Ponto de restauração criado." : `Já existe um ponto de restauração de ${rp.date ? dateTime(rp.date) : "menos de 24 horas"}. O Windows cria no máximo um por dia, então ele vale para estas desinstalações.` });
       } catch (e) {
         setRpMsg({ text: String(e), err: true });
         setStarted(false);

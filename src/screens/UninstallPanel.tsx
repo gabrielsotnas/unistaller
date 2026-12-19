@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, X, ShieldCheck, FolderOpen, KeyRound, FileText, ListX, History as HistoryIcon } from "lucide-react";
 import { api, type App, type Leftover, type RestorePoint } from "../api";
 import { groupLeftovers, setGroup, type GroupKey } from "../leftovers";
-import { bytes, date } from "../format";
+import { bytes, date, dateTime } from "../format";
 import { AppIcon } from "./AppIcon";
 
 type Step = "prepare" | "restore" | "rpfail" | "running" | "scanning" | "review" | "removing" | "done" | "still";
@@ -24,11 +24,7 @@ function KindIcon({ kind }: { kind: Leftover["kind"] }) {
 
 const groupLabel: Record<GroupKey, string> = { registry: "Registro", files: "Pastas e arquivos" };
 
-function when(iso?: string | null) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return isNaN(d.getTime()) ? iso : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-}
+const when = (iso?: string | null) => (iso ? dateTime(iso) : "—");
 
 function RestoreNote({ rp }: { rp: RestorePoint }) {
   return (
