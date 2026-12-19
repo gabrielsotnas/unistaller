@@ -6,6 +6,7 @@ mod disk;
 mod icons;
 mod leftovers;
 mod quarantine;
+mod restore;
 mod score;
 mod startup;
 mod types;
@@ -70,6 +71,13 @@ async fn get_icons(ids: Vec<String>, cache: State<'_, AppCache>) -> Result<HashM
 async fn uninstall_app(id: String, silent: bool, cache: State<'_, AppCache>) -> Result<UninstallResult, String> {
     let app = cached(&cache, &id)?;
     blocking(move || uninstall::run(&app, silent)).await
+}
+
+/// Restore point named after the cached app; the UI only sends the id.
+#[tauri::command]
+async fn create_restore_point(id: String, cache: State<'_, AppCache>) -> Result<RestorePoint, String> {
+    let app = cached(&cache, &id)?;
+    blocking(move || restore::create(&app.name)).await
 }
 
 #[tauri::command]
@@ -157,7 +165,7 @@ pub fn run() {
         .manage(LeftoverCache::default())
         .invoke_handler(tauri::generate_handler![
             system_info,
-            list_apps, get_icons, uninstall_app, scan_leftovers, remove_leftovers,
+            list_apps, get_icons, create_restore_point, uninstall_app, scan_leftovers, remove_leftovers,
             list_history, restore_op, purge_op,
             scan_cleaner, run_cleaner,
             list_drives, analyze_drive, optimize_drive,

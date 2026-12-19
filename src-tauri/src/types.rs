@@ -111,3 +111,12 @@ pub struct StartupItem {
     pub enabled: bool,
     pub target_exists: bool,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestorePoint {
+    /// "created" (new point now) | "recent" (Windows kept the one from the last 24 h)
+    pub status: String,
+    /// When the point that protects this uninstall was made (ISO 8601, local time).
+    pub date: Option<String>,
+}
