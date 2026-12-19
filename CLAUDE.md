@@ -14,6 +14,10 @@ Use sempre as ferramentas Superpowers e ECC. Não pule etapas por achar a mudan�
    - `cargo check` em `src-tauri` para o backend. Os testes Rust (`cargo test`) exigem elevação, porque o executável pede administrador, e isso deve ser dito ao usuário quando não rodarem.
    - Mudança visual: abra o build no navegador com dados de exemplo e confira, inclusive combinações (filtros juntos, listas longas com rolagem).
 5. **Relate com honestidade** o que foi testado e o que não foi.
+6. **Build e entrega (pedido do Gabriel):**
+   - Antes de `npx tauri build`, feche o Unistaller se estiver aberto (o exe em uso bloqueia o build com "Acesso negado"). Não desvie o build para outra pasta.
+   - O instalador sai em `src-tauri\target\release\bundle\nsis\`.
+   - Ao terminar, instale a versão nova (`/S`) e abra o app para o Gabriel usar. Faça isso pelo terminal real dele (`run_in_terminal`), porque o `%LOCALAPPDATA%` visto pelo agente é uma cópia privada do app e o exe instalado ali não aparece. Confirme com `Get-Process unistaller` e a data do exe.
 
 ## Regras do código
 
