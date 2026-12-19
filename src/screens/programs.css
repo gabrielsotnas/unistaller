@@ -7,7 +7,22 @@
 .thead, .trow { display: grid; grid-template-columns: 28px minmax(0, 1fr) 80px 110px 96px; gap: 12px; align-items: center; padding: 0 14px; }
 .thead { height: 38px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--faint); text-transform: uppercase; letter-spacing: .04em; }
 .thead button { background: none; border: 0; padding: 0; color: inherit; text-transform: inherit; letter-spacing: inherit; font-size: inherit; text-align: left; }
+.thead button { display: inline-flex; align-items: center; gap: 4px; }
+.thead button.r { justify-content: flex-end; }
 .thead button.on { color: var(--text); }
+.filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: -6px; }
+.f-ico { color: var(--faint); }
+.fsel { appearance: none; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239a9cab' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center; border: 1px solid var(--line); border-radius: 20px; padding: 6px 28px 6px 12px; font-size: 13px; color: var(--muted); outline: 0; cursor: pointer; max-width: 190px; text-overflow: ellipsis; }
+.fsel.wide { max-width: 240px; }
+.fsel:hover { border-color: #34364a; color: var(--text); }
+.fsel:focus-visible { border-color: var(--accent); }
+.fsel.on { background-color: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.fsel option { background: var(--surface-2); color: var(--text); }
+.fchip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px; border: 0; background: var(--surface-2); color: var(--text); font-size: 12px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fchip:hover { background: var(--danger-soft); color: var(--danger); }
+.fcount { margin-left: auto; font-size: 12px; color: var(--faint); display: flex; gap: 12px; align-items: center; }
+.flink { background: none; border: 0; padding: 0; color: var(--accent); font-size: 12px; }
+.flink:hover { text-decoration: underline; }
 .trow { height: 56px; border-bottom: 1px solid var(--line); cursor: default; transition: background .12s; }
 .trow:last-child { border-bottom: 0; }
 .trow:hover { background: var(--surface-2); }
