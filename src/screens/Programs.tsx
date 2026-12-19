@@ -8,46 +8,17 @@ import { AppIcon } from "./AppIcon";
 import UninstallPanel from "./UninstallPanel";
 import BatchDialog from "./BatchDialog";
 import "./programs.css";
+import { applyFilters, facets, emptyFilters, sizeLabels, dateLabels, type Filters, type Kind, type SizeF, type DateF } from "../filters";
 
-type Filter = "all" | "win32" | "store";
 type Sort = "name" | "size" | "date";
-type SizeF = "any" | "huge" | "big" | "mid" | "small" | "unknown";
-type DateF = "any" | "7" | "30" | "365" | "old" | "unknown";
-
-const MB = 1024 * 1024;
-const sizeOpts: [SizeF, string][] = [["any", "Qualquer tamanho"], ["huge", "Acima de 1 GB"], ["big", "100 MB a 1 GB"], ["mid", "10 MB a 100 MB"], ["small", "Abaixo de 10 MB"], ["unknown", "Tamanho desconhecido"]];
-const dateOpts: [DateF, string][] = [["any", "Qualquer data"], ["7", "Últimos 7 dias"], ["30", "Últimos 30 dias"], ["365", "Últimos 12 meses"], ["old", "Há mais de 1 ano"], ["unknown", "Data desconhecida"]];
-
-function sizeOk(n: number | null | undefined, f: SizeF): boolean {
-  if (f === "any") return true;
-  if (!n) return f === "unknown";
-  return f === "huge" ? n >= 1024 * MB : f === "big" ? n >= 100 * MB && n < 1024 * MB : f === "mid" ? n >= 10 * MB && n < 100 * MB : f === "small" ? n < 10 * MB : false;
-}
-
-/** Days since a `yyyymmdd` date, or null. */
-function ageDays(d: string | null | undefined): number | null {
-  if (!d || !/^\d{8}$/.test(d)) return null;
-  const t = new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)).getTime();
-  return isNaN(t) ? null : (Date.now() - t) / 86400000;
-}
-
-function dateOk(d: string | null | undefined, f: DateF): boolean {
-  if (f === "any") return true;
-  const age = ageDays(d);
-  if (age == null) return f === "unknown";
-  return f === "old" ? age > 365 : f === "unknown" ? false : age <= +f;
-}
 
 export default function Programs() {
   const { data: apps, error, loading, reload } = useLoad(api.listApps);
   const [icons, setIcons] = useState<Record<string, string>>({});
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [fl, setFl] = useState<Filters>(emptyFilters);
+  const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setFl((p) => ({ ...p, [k]: v }));
   const [sort, setSort] = useState<Sort>("name");
   const [desc, setDesc] = useState(false);
-  const [sizeF, setSizeF] = useState<SizeF>("any");
-  const [dateF, setDateF] = useState<DateF>("any");
-  const [pub, setPub] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [batch, setBatch] = useState(false);
@@ -69,36 +40,29 @@ export default function Programs() {
   }, [apps]);
 
   const shown = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const list = (apps ?? []).filter((a) =>
-      (filter === "all" || a.kind === filter) &&
-      sizeOk(a.sizeBytes, sizeF) && dateOk(a.installDate, dateF) &&
-      (!pub || (a.publisher || "") === pub) &&
-      (!term || a.name.toLowerCase().includes(term) || (a.publisher ?? "").toLowerCase().includes(term) || (a.installLocation ?? "").toLowerCase().includes(term)));
     // Natural direction: names A→Z, biggest and newest first. `desc` flips it.
     const by: Record<Sort, (a: App, b: App) => number> = {
       name: (a, b) => a.name.localeCompare(b.name, "pt-BR"),
       size: (a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0),
       date: (a, b) => (b.installDate ?? "").localeCompare(a.installDate ?? ""),
     };
-    return list.sort((a, b) => (desc ? -1 : 1) * by[sort](a, b));
-  }, [apps, q, filter, sort, desc, sizeF, dateF, pub]);
+    return applyFilters(apps ?? [], fl).sort((a, b) => (desc ? -1 : 1) * by[sort](a, b));
+  }, [apps, fl, sort, desc]);
 
-  const publishers = useMemo(() => {
-    const count = new Map<string, number>();
-    for (const a of apps ?? []) if (a.publisher) count.set(a.publisher, (count.get(a.publisher) ?? 0) + 1);
-    return [...count.entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
-  }, [apps]);
+  const fc = useMemo(() => facets(apps ?? [], fl), [apps, fl]);
 
   const active = [
-    sizeF !== "any" && { label: sizeOpts.find((o) => o[0] === sizeF)![1], clear: () => setSizeF("any") },
-    dateF !== "any" && { label: dateOpts.find((o) => o[0] === dateF)![1], clear: () => setDateF("any") },
-    pub && { label: pub, clear: () => setPub("") },
+    fl.size !== "any" && { label: sizeLabels[fl.size], clear: () => set("size", "any") },
+    fl.date !== "any" && { label: dateLabels[fl.date], clear: () => set("date", "any") },
+    fl.publisher && { label: fl.publisher, clear: () => set("publisher", "") },
   ].filter(Boolean) as { label: string; clear: () => void }[];
-  const clearAll = () => { setSizeF("any"); setDateF("any"); setPub(""); setFilter("all"); setQ(""); };
+  const anyActive = active.length > 0 || fl.kind !== "all" || fl.q.trim() !== "";
+  const clearAll = () => setFl(emptyFilters);
   const sortBy = (k: Sort) => { if (sort === k) setDesc((d) => !d); else { setSort(k); setDesc(false); } };
   const arrow = (k: Sort) => sort === k ? (desc ? <ArrowUp size={12} /> : <ArrowDown size={12} />) : null;
 
+  // Checked programs the current filters hide: the batch button says so, so nothing is removed unseen.
+  const hiddenChecked = [...checked].filter((id) => !shown.some((a) => a.id === id)).length;
   const total = (apps ?? []).reduce((s, a) => s + (a.sizeBytes ?? 0), 0);
   const current = apps?.find((a) => a.id === selected) ?? null;
   const toggle = (id: string) => setChecked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -115,27 +79,30 @@ export default function Programs() {
           ] : undefined}
         />
         <div className="tools">
-          <label className="search"><Search size={16} /><input placeholder="Buscar programa, editor ou pasta…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-          {(["all", "win32", "store"] as Filter[]).map((f) => (
-            <button key={f} className={`chip ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>{{ all: "Todos", win32: "Win32", store: "Store" }[f]}</button>
+          <label className="search"><Search size={16} /><input placeholder="Buscar programa, editor ou pasta…" value={fl.q} onChange={(e) => set("q", e.target.value)} /></label>
+          {(["all", "win32", "store"] as Kind[]).map((k) => (
+            <button key={k} className={`chip ${fl.kind === k ? "on" : ""}`} disabled={fc.kind[k] === 0 && fl.kind !== k} onClick={() => set("kind", k)}>
+              {{ all: "Todos", win32: "Win32", store: "Store" }[k]} <span className="cnt num">{fc.kind[k]}</span>
+            </button>
           ))}
           <button className="btn ghost" title="Atualizar lista" onClick={() => reload()}><RefreshCw size={15} /></button>
           <button className="btn primary" disabled={checked.size === 0} onClick={() => setBatch(true)}>
-            {checked.size > 0 ? `Desinstalar ${checked.size}` : "Em lote"}
+            {checked.size > 0 ? `Desinstalar ${checked.size}${hiddenChecked ? ` (${hiddenChecked} oculto${hiddenChecked > 1 ? "s" : ""})` : ""}` : "Em lote"}
           </button>
         </div>
 
         <div className="filters">
           <SlidersHorizontal size={15} className="f-ico" />
-          <select className={`fsel ${sizeF !== "any" ? "on" : ""}`} value={sizeF} onChange={(e) => setSizeF(e.target.value as SizeF)} aria-label="Filtrar por tamanho">
-            {sizeOpts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          <select className={`fsel ${fl.size !== "any" ? "on" : ""}`} value={fl.size} onChange={(e) => set("size", e.target.value as SizeF)} aria-label="Filtrar por tamanho">
+            {fc.size.map((o) => <option key={o.value} value={o.value} disabled={o.count === 0 && o.value !== fl.size}>{sizeLabels[o.value as SizeF]} ({o.count})</option>)}
           </select>
-          <select className={`fsel ${dateF !== "any" ? "on" : ""}`} value={dateF} onChange={(e) => setDateF(e.target.value as DateF)} aria-label="Filtrar por data de instalação">
-            {dateOpts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          <select className={`fsel ${fl.date !== "any" ? "on" : ""}`} value={fl.date} onChange={(e) => set("date", e.target.value as DateF)} aria-label="Filtrar por data de instalação">
+            {fc.date.map((o) => <option key={o.value} value={o.value} disabled={o.count === 0 && o.value !== fl.date}>{dateLabels[o.value as DateF]} ({o.count})</option>)}
           </select>
-          <select className={`fsel wide ${pub ? "on" : ""}`} value={pub} onChange={(e) => setPub(e.target.value)} aria-label="Filtrar por editor">
+          <select className={`fsel wide ${fl.publisher ? "on" : ""}`} value={fl.publisher} onChange={(e) => set("publisher", e.target.value)} aria-label="Filtrar por editor">
             <option value="">Todos os editores</option>
-            {publishers.map(([p, n]) => <option key={p} value={p}>{p} ({n})</option>)}
+            {/* Publishers with nothing under the other filters are left out; the selected one always stays. */}
+            {fc.publisher.filter((o) => o.count > 0 || o.value === fl.publisher).map((o) => <option key={o.value} value={o.value}>{o.value} ({o.count})</option>)}
           </select>
           {active.map((f) => (
             <button key={f.label} className="fchip" onClick={f.clear} title="Remover filtro">{f.label}<X size={12} /></button>
@@ -143,7 +110,7 @@ export default function Programs() {
           {apps && (
             <span className="fcount num">
               {shown.length === apps.length ? `${apps.length} programas` : `${shown.length} de ${apps.length}`}
-              {(active.length > 0 || filter !== "all" || q) && <button className="flink" onClick={clearAll}>Limpar filtros</button>}
+              {anyActive && <button className="flink" onClick={clearAll}>Limpar filtros</button>}
             </span>
           )}
         </div>

@@ -18,6 +18,9 @@
 .fsel:focus-visible { border-color: var(--accent); }
 .fsel.on { background-color: var(--accent-soft); border-color: transparent; color: var(--accent); }
 .fsel option { background: var(--surface-2); color: var(--text); }
+.fsel option:disabled { color: var(--faint); }
+.chip .cnt { font-size: 11px; opacity: .7; margin-left: 2px; }
+.chip:disabled { opacity: .4; cursor: default; }
 .fchip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px; border: 0; background: var(--surface-2); color: var(--text); font-size: 12px; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fchip:hover { background: var(--danger-soft); color: var(--danger); }
 .fcount { margin-left: auto; font-size: 12px; color: var(--faint); display: flex; gap: 12px; align-items: center; }
