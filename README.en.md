@@ -20,7 +20,7 @@ A free and open-source alternative to Revo Uninstaller for Windows 10 and 11.
 
 <br/><br/>
 
-<img src="docs/screenshots/programas.jpg" width="880" alt="Unistaller programs screen" />
+<img src="docs/screenshots/programs-en.jpg" width="880" alt="Unistaller programs screen" />
 
 </div>
 
@@ -71,6 +71,12 @@ No account, no telemetry, no network calls at all. Everything runs on your PC.
 </tr>
 </table>
 
+## 🎨 Three themes, two languages
+
+**Graphite**, **Light** and **Ocean**, in English or Portuguese. Switch in Settings: it applies at once and is saved.
+
+<img src="docs/screenshots/temas.jpg" alt="Graphite, Light and Ocean themes" />
+
 ## 🧭 How an uninstall works
 
 ```
@@ -98,11 +104,15 @@ Unistaller waits until the uninstaller has really finished, including the copies
 
 ## 🖼️ Screens
 
-| Leftovers | Cleanup |
+| Leftovers (Light theme) | Settings |
 |:---:|:---:|
-| ![Leftovers](docs/screenshots/sobras.jpg) | ![Cleanup](docs/screenshots/limpeza.jpg) |
-| **Disk** | **Startup** |
-| ![Disk](docs/screenshots/disco.jpg) | ![Startup](docs/screenshots/inicializacao.jpg) |
+| ![Leftovers](docs/screenshots/leftovers-en.jpg) | ![Settings](docs/screenshots/settings-en.jpg) |
+| **Cleanup** | **Disk** |
+| ![Cleanup](docs/screenshots/limpeza.jpg) | ![Disk](docs/screenshots/disco.jpg) |
+| **Startup** | |
+| ![Startup](docs/screenshots/inicializacao.jpg) | |
+
+<sub>The cleanup, disk and startup shots still show the Portuguese interface.</sub>
 
 ## 📦 Install
 
@@ -143,7 +153,7 @@ cd src-tauri; cargo test --lib    # Rust engine
 
 - [Tauri 2](https://tauri.app), with a React + TypeScript interface and a Rust engine (`winreg`, `sysinfo`, `walkdir`, `rayon`, `windows-rs`).
 - Rust lives in `src-tauri/src/`, one module per job: `apps`, `uninstall`, `score`, `leftovers`, `quarantine`, `restore`, `cleaner`, `disk` and `startup`.
-- Screens in `src/screens/`; pure, tested logic in modules such as `src/filters.ts` and `src/leftovers.ts`.
+- Screens in `src/screens/`; pure, tested logic in modules such as `src/filters.ts` and `src/leftovers.ts`; text in `src/i18n.ts` and themes in `src/theme.css`.
 - Designs in `docs/superpowers/specs/` and plans in `docs/superpowers/plans/` (in Portuguese).
 
 Product ideas were studied from two open MIT-licensed projects, [Prune](https://github.com/jimman0I/prune) and [Raze](https://github.com/ethemdemirkaya/raze). Unistaller's code was written from scratch.

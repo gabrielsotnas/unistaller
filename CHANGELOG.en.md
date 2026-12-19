@@ -7,6 +7,8 @@ All notable changes to Unistaller are documented here. The format follows [Keep 
 ## [0.2.0] — unreleased
 
 ### Added
+- **Three themes: Graphite, Light and Ocean.** Switch them in Settings, at the bottom of the menu. The change applies at once and is saved.
+- **English interface.** Portuguese (default) or English in Settings, with dates and numbers in each language's format. Messages that come from Windows stay in Portuguese.
 - **Restore point before uninstalling**, like Revo. The option is on by default. If Windows already has a point from the last 24 hours (it only makes one a day), the app shows its date and carries on. If System Restore is turned off, it asks whether to continue without one. Batch uninstalls create a single point before the first program.
 - **Leftover review in two groups, "Registry" and "Folders and files"**, each with a count, a size and select/clear all, so you see exactly what will be removed before confirming.
 - **Filters on the program list**: type (Win32 / Store), size, install date and publisher, with ascending or descending sort on any column.

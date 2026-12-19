@@ -7,6 +7,8 @@ Todas as mudanças relevantes do Unistaller ficam aqui. O formato segue o [Keep 
 ## [0.2.0] — não lançada
 
 ### Novidades
+- **Três temas: Grafite, Claro e Oceano.** Troque em Configurações, no fim do menu. A mudança vale na hora e fica salva.
+- **Interface em inglês.** Português (padrão) ou English em Configurações, com datas e números no formato de cada idioma. Mensagens que vêm do Windows continuam em português.
 - **Ponto de restauração antes de desinstalar**, como no Revo. A opção vem ligada. Se o Windows já tiver um ponto das últimas 24 horas (ele só cria um por dia), o app mostra a data e segue. Se a Restauração do Sistema estiver desligada, pergunta se você quer continuar sem ele. Na desinstalação em lote, um ponto só, antes do primeiro programa.
 - **Revisão das sobras em dois grupos, "Registro" e "Pastas e arquivos"**, cada um com contagem, tamanho e marcar/desmarcar todos. Você vê exatamente o que vai sair antes de confirmar.
 - **Filtros na lista de programas**: tipo (Win32 / Store), tamanho, data de instalação e editor, com ordem crescente ou decrescente em qualquer coluna.

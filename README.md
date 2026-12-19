@@ -71,6 +71,12 @@ Sem conta, sem telemetria, sem nenhuma chamada de rede. Tudo roda no seu PC.
 </tr>
 </table>
 
+## 🎨 Três temas, dois idiomas
+
+**Grafite**, **Claro** e **Oceano**, em português ou inglês. Troque em Configurações: vale na hora e fica salvo.
+
+<img src="docs/screenshots/temas.jpg" alt="Temas Grafite, Claro e Oceano" />
+
 ## 🧭 Como funciona a desinstalação
 
 ```
@@ -98,11 +104,13 @@ O Unistaller espera o desinstalador terminar de verdade, inclusive as cópias qu
 
 ## 🖼️ Telas
 
-| Sobras | Limpeza |
+| Sobras (Registro e Pastas e arquivos) | Configurações |
 |:---:|:---:|
-| ![Sobras](docs/screenshots/sobras.jpg) | ![Limpeza](docs/screenshots/limpeza.jpg) |
-| **Disco** | **Inicialização** |
-| ![Disco](docs/screenshots/disco.jpg) | ![Inicialização](docs/screenshots/inicializacao.jpg) |
+| ![Sobras](docs/screenshots/sobras.jpg) | ![Configurações](docs/screenshots/configuracoes.jpg) |
+| **Limpeza** | **Disco** |
+| ![Limpeza](docs/screenshots/limpeza.jpg) | ![Disco](docs/screenshots/disco.jpg) |
+| **Inicialização** | |
+| ![Inicialização](docs/screenshots/inicializacao.jpg) | |
 
 ## 📦 Instalar
 
@@ -143,7 +151,7 @@ cd src-tauri; cargo test --lib    # motor em Rust
 
 - [Tauri 2](https://tauri.app), com interface em React + TypeScript e motor em Rust (`winreg`, `sysinfo`, `walkdir`, `rayon`, `windows-rs`).
 - Rust em `src-tauri/src/`, um módulo por responsabilidade: `apps`, `uninstall`, `score`, `leftovers`, `quarantine`, `restore`, `cleaner`, `disk` e `startup`.
-- Telas em `src/screens/`; lógica pura e testada em módulos como `src/filters.ts` e `src/leftovers.ts`.
+- Telas em `src/screens/`; lógica pura e testada em módulos como `src/filters.ts` e `src/leftovers.ts`; textos em `src/i18n.ts` e temas em `src/theme.css`.
 - Designs em `docs/superpowers/specs/` e planos em `docs/superpowers/plans/`.
 
 Ideias de produto foram estudadas a partir de dois projetos abertos com licença MIT, [Prune](https://github.com/jimman0I/prune) e [Raze](https://github.com/ethemdemirkaya/raze). O código do Unistaller foi escrito do zero.
